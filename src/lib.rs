@@ -15,8 +15,8 @@
 //!
 //! * a codepoint in hexadecimal, as in `2019`,
 //! * a range of codepoints in hexadecimal, as in `20-7e`,
-//! * a language given by its BCP 47 tag, as in `language:de`, which stands for its letters in both
-//!   cases, without digits, punctuation, or spaces,
+//! * a language given by its BCP 47 tag, as in `language:de`, which stands for what it takes to
+//!   write in it: its letters in all cases, its numbers, its punctuation, and whitespace,
 //! * a script given by its ISO 15924 code, as in `script:latn`, or
 //! * a name without a prefix, as in `latn`, which is a language or, failing that, a script.
 //!
@@ -26,12 +26,12 @@
 //!
 //! ```
 //! let context = unicode_ranges::Context::default();
-//! let items = unicode_ranges::parse("20-7e,language:de,!30-39").unwrap();
+//! let items = unicode_ranges::parse("language:de,!script:zyyy").unwrap();
 //! let ranges: Vec<[u32; 2]> = context.resolve(&items).unwrap().into();
 //! assert_eq!(
 //!     ranges,
 //!     [
-//!         [0x20, 0x2f], [0x3a, 0x7e], [0xc4, 0xc4], [0xd6, 0xd6], [0xdc, 0xdc], [0xdf, 0xdf],
+//!         [0x41, 0x5a], [0x61, 0x7a], [0xc4, 0xc4], [0xd6, 0xd6], [0xdc, 0xdc], [0xdf, 0xdf],
 //!         [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc], [0x1e9e, 0x1e9e],
 //!     ],
 //! );
@@ -42,14 +42,13 @@
 //! ```
 //! let context = unicode_ranges::Context::default();
 //! let mut builder = unicode_ranges::Builder::new(&context);
-//! builder.add(&[[0x20, 0x7e]]);
 //! builder.add_language("de").unwrap();
-//! builder.subtract(&[[0x30, 0x39]]);
+//! builder.subtract_script("zyyy").unwrap();
 //! let ranges: Vec<[u32; 2]> = builder.into();
 //! assert_eq!(
 //!     ranges,
 //!     [
-//!         [0x20, 0x2f], [0x3a, 0x7e], [0xc4, 0xc4], [0xd6, 0xd6], [0xdc, 0xdc], [0xdf, 0xdf],
+//!         [0x41, 0x5a], [0x61, 0x7a], [0xc4, 0xc4], [0xd6, 0xd6], [0xdc, 0xdc], [0xdf, 0xdf],
 //!         [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc], [0x1e9e, 0x1e9e],
 //!     ],
 //! );

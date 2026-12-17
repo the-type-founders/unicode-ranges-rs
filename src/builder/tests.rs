@@ -44,15 +44,40 @@ fn add_language() {
     let context = Context::default();
     let mut builder = Builder::new(&context);
     ok!(builder.add_language("en"));
-    // The letters come in both cases.
-    assert_eq!(Vec::from(builder.clone()), [[0x41, 0x5a], [0x61, 0x7a]]);
+    // The letters come in all cases along with the numbers, the punctuation, and whitespace.
+    let mut other = builder.clone();
+    other.subtract(&[[0x100, 0x10ffff]]);
+    assert_eq!(
+        Vec::from(other),
+        [
+            [0x09, 0x0d],
+            [0x20, 0x23],
+            [0x25, 0x3b],
+            [0x3f, 0x5b],
+            [0x5d, 0x5d],
+            [0x61, 0x7a],
+            [0x85, 0x85],
+            [0xa7, 0xa7],
+        ],
+    );
     // The name is looked up irrespective of the case of letters.
     ok!(builder.add_language("DE"));
+    let mut other = builder.clone();
+    other.subtract(&[[0x100, 0x10ffff]]);
     assert_eq!(
-        Vec::from(builder.clone()),
+        Vec::from(other),
         [
-            [0x41, 0x5a],
-            [0x61, 0x7a],
+            [0x09, 0x0d],
+            [0x20, 0x23],
+            [0x25, 0x3b],
+            [0x3f, 0x5b],
+            [0x5d, 0x5d],
+            [0x61, 0x7b],
+            [0x7d, 0x7d],
+            [0x85, 0x85],
+            [0xa7, 0xa7],
+            [0xab, 0xab],
+            [0xbb, 0xbb],
             [0xc4, 0xc4],
             [0xd6, 0xd6],
             [0xdc, 0xdc],
@@ -60,7 +85,6 @@ fn add_language() {
             [0xe4, 0xe4],
             [0xf6, 0xf6],
             [0xfc, 0xfc],
-            [0x1e9e, 0x1e9e],
         ],
     );
     ok!(builder.add_language("sr-Latn"));
@@ -160,9 +184,16 @@ fn subtract_language() {
     assert_eq!(
         Vec::from(builder.clone()),
         [
-            [0x20, 0x40],
-            [0x5b, 0x60],
-            [0x7b, 0xc3],
+            [0x24, 0x24],
+            [0x3c, 0x3e],
+            [0x5c, 0x5c],
+            [0x5e, 0x60],
+            [0x7c, 0x7c],
+            [0x7e, 0x84],
+            [0x86, 0xa6],
+            [0xa8, 0xaa],
+            [0xac, 0xba],
+            [0xbc, 0xc3],
             [0xc5, 0xd5],
             [0xd7, 0xdb],
             [0xdd, 0xde],

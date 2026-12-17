@@ -127,7 +127,7 @@ fn is_normalized(ranges: &[[u32; 2]]) -> bool {
 }
 
 // Sort the ranges and merge those that overlap or touch.
-fn normalize(ranges: &mut Vec<[u32; 2]>) {
+pub(crate) fn normalize(ranges: &mut Vec<[u32; 2]>) {
     ranges.retain(|[start, end]| start <= end);
     ranges.sort_unstable();
     let mut count = 0;

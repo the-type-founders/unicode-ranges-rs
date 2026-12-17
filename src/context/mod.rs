@@ -3,13 +3,14 @@ mod tests;
 
 use std::collections::HashMap;
 
+use crate::builder::normalize;
 use crate::error::raise;
 use crate::{Builder, Item, Result, Set};
 
 /// A context.
 #[derive(Clone, Debug)]
 pub struct Context {
-    languages: HashMap<String, &'static [[u32; 2]]>,
+    languages: HashMap<String, Vec<[u32; 2]>>,
     scripts: HashMap<String, &'static [[u32; 2]]>,
 }
 
@@ -37,8 +38,10 @@ impl Context {
         Ok(builder)
     }
 
-    pub(crate) fn language(&self, name: &str) -> Option<&'static [[u32; 2]]> {
-        self.languages.get(&name.to_ascii_lowercase()).copied()
+    pub(crate) fn language(&self, name: &str) -> Option<&[[u32; 2]]> {
+        self.languages
+            .get(&name.to_ascii_lowercase())
+            .map(Vec::as_slice)
     }
 
     pub(crate) fn script(&self, name: &str) -> Option<&'static [[u32; 2]]> {
@@ -49,13 +52,25 @@ impl Context {
 impl Default for Context {
     /// Create an instance with all languages and scripts.
     ///
-    /// A language is given by its letters in both cases, without digits, punctuation, or spaces.
+    /// A language is given by what it takes to write in it, which is its letters in all cases,
+    /// its numbers, its punctuation, and whitespace.
     fn default() -> Self {
+        let context = unicode_languages::Context::default();
+        let whitespace = context.iter_whitespace().collect::<Vec<_>>();
+        let mut languages = HashMap::<String, Vec<[u32; 2]>>::default();
+        for (language, ranges) in context
+            .iter_letters()
+            .chain(context.iter_numbers())
+            .chain(context.iter_punctuation())
+        {
+            languages
+                .entry(language.code.to_ascii_lowercase())
+                .or_insert_with(|| whitespace.clone())
+                .extend_from_slice(ranges);
+        }
+        languages.values_mut().for_each(normalize);
         Self {
-            languages: unicode_languages::Context::default()
-                .iter_capitalized()
-                .map(|(language, ranges)| (language.code.to_ascii_lowercase(), ranges))
-                .collect(),
+            languages,
             scripts: unicode_scripts::Context::default()
                 .iter()
                 .map(|(script, ranges)| (script.code.to_ascii_lowercase(), ranges))

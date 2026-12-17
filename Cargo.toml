@@ -11,5 +11,5 @@ categories = ["text-processing"]
 keywords = ["range", "unicode"]
 
 [dependencies]
-unicode-languages = "3.2"
+unicode-languages = "4"
 unicode-scripts = "1.1"
