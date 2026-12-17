@@ -15,7 +15,8 @@
 //!
 //! * a codepoint in hexadecimal, as in `2019`,
 //! * a range of codepoints in hexadecimal, as in `20-7e`,
-//! * a language given by its BCP 47 tag, as in `language:de`,
+//! * a language given by its BCP 47 tag, as in `language:de`, which stands for its letters in both
+//!   cases, without digits, punctuation, or spaces,
 //! * a script given by its ISO 15924 code, as in `script:latn`, or
 //! * a name without a prefix, as in `latn`, which is a language or, failing that, a script.
 //!
@@ -29,7 +30,10 @@
 //! let ranges: Vec<[u32; 2]> = context.resolve(&items).unwrap().into();
 //! assert_eq!(
 //!     ranges,
-//!     [[0x20, 0x2f], [0x3a, 0x7e], [0xdf, 0xdf], [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc]],
+//!     [
+//!         [0x20, 0x2f], [0x3a, 0x7e], [0xc4, 0xc4], [0xd6, 0xd6], [0xdc, 0xdc], [0xdf, 0xdf],
+//!         [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc], [0x1e9e, 0x1e9e],
+//!     ],
 //! );
 //! ```
 //!
@@ -44,7 +48,10 @@
 //! let ranges: Vec<[u32; 2]> = builder.into();
 //! assert_eq!(
 //!     ranges,
-//!     [[0x20, 0x2f], [0x3a, 0x7e], [0xdf, 0xdf], [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc]],
+//!     [
+//!         [0x20, 0x2f], [0x3a, 0x7e], [0xc4, 0xc4], [0xd6, 0xd6], [0xdc, 0xdc], [0xdf, 0xdf],
+//!         [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc], [0x1e9e, 0x1e9e],
+//!     ],
 //! );
 //! ```
 

@@ -44,17 +44,23 @@ fn add_language() {
     let context = Context::default();
     let mut builder = Builder::new(&context);
     ok!(builder.add_language("en"));
-    assert_eq!(Vec::from(builder.clone()), [[0x61, 0x7a]]);
+    // The letters come in both cases.
+    assert_eq!(Vec::from(builder.clone()), [[0x41, 0x5a], [0x61, 0x7a]]);
     // The name is looked up irrespective of the case of letters.
     ok!(builder.add_language("DE"));
     assert_eq!(
         Vec::from(builder.clone()),
         [
+            [0x41, 0x5a],
             [0x61, 0x7a],
+            [0xc4, 0xc4],
+            [0xd6, 0xd6],
+            [0xdc, 0xdc],
             [0xdf, 0xdf],
             [0xe4, 0xe4],
             [0xf6, 0xf6],
-            [0xfc, 0xfc]
+            [0xfc, 0xfc],
+            [0x1e9e, 0x1e9e],
         ],
     );
     ok!(builder.add_language("sr-Latn"));
@@ -154,12 +160,16 @@ fn subtract_language() {
     assert_eq!(
         Vec::from(builder.clone()),
         [
-            [0x20, 0x60],
-            [0x7b, 0xde],
+            [0x20, 0x40],
+            [0x5b, 0x60],
+            [0x7b, 0xc3],
+            [0xc5, 0xd5],
+            [0xd7, 0xdb],
+            [0xdd, 0xde],
             [0xe0, 0xe3],
             [0xe5, 0xf5],
             [0xf7, 0xfb],
-            [0xfd, 0xff]
+            [0xfd, 0xff],
         ],
     );
     let ranges = Vec::from(builder.clone());

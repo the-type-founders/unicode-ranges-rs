@@ -27,16 +27,31 @@ fn resolve() {
         (
             "language:de",
             &[
+                [0x41, 0x5a],
                 [0x61, 0x7a],
+                [0xc4, 0xc4],
+                [0xd6, 0xd6],
+                [0xdc, 0xdc],
                 [0xdf, 0xdf],
                 [0xe4, 0xe4],
                 [0xf6, 0xf6],
                 [0xfc, 0xfc],
+                [0x1e9e, 0x1e9e],
             ],
         ),
         (
             "language:DE,!61-7a",
-            &[[0xdf, 0xdf], [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc]],
+            &[
+                [0x41, 0x5a],
+                [0xc4, 0xc4],
+                [0xd6, 0xd6],
+                [0xdc, 0xdc],
+                [0xdf, 0xdf],
+                [0xe4, 0xe4],
+                [0xf6, 0xf6],
+                [0xfc, 0xfc],
+                [0x1e9e, 0x1e9e],
+            ],
         ),
         ("en,!language:en", &[]),
         ("latn,!script:Latn", &[]),
@@ -49,7 +64,8 @@ fn resolve() {
     assert_eq!(ok!(get("sr-Latn")), ok!(get("language:sr-latn")));
     assert_eq!(ok!(get("grek")), ok!(get("script:grek")));
     assert_eq!(ok!(get("grek"))[..2], [[0x370, 0x373], [0x375, 0x377]]);
-    // The uppercase letters and the space come with neither the language nor the script.
+    // The digits, the punctuation, and the space come with neither the language nor the script.
+    assert_eq!(ok!(get("en")), [[0x41, 0x5a], [0x61, 0x7a]]);
     assert_eq!(ok!(get("en,latn,20-40"))[..2], [[0x20, 0x5a], [0x61, 0x7a]]);
 
     for value in [

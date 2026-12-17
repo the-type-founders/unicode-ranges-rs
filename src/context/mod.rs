@@ -48,10 +48,12 @@ impl Context {
 
 impl Default for Context {
     /// Create an instance with all languages and scripts.
+    ///
+    /// A language is given by its letters in both cases, without digits, punctuation, or spaces.
     fn default() -> Self {
         Self {
             languages: unicode_languages::Context::default()
-                .iter()
+                .iter_capitalized()
                 .map(|(language, ranges)| (language.code.to_ascii_lowercase(), ranges))
                 .collect(),
             scripts: unicode_scripts::Context::default()
