@@ -28,13 +28,12 @@
 //! let context = unicode_ranges::Context::default();
 //! let items = unicode_ranges::parse("language:de,!script:zyyy").unwrap();
 //! let ranges: Vec<[u32; 2]> = context.resolve(&items).unwrap().into();
-//! assert_eq!(
-//!     ranges,
-//!     [
-//!         [0x41, 0x5a], [0x61, 0x7a], [0xc4, 0xc4], [0xd6, 0xd6], [0xdc, 0xdc], [0xdf, 0xdf],
-//!         [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc], [0x1e9e, 0x1e9e],
-//!     ],
-//! );
+//! let characters: String = ranges
+//!     .into_iter()
+//!     .flat_map(|[start, end]| start..=end)
+//!     .filter_map(char::from_u32)
+//!     .collect();
+//! assert_eq!(characters, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜßäöüẞ");
 //! ```
 //!
 //! The codepoints are accumulated in a builder, which can also be used on its own:
@@ -45,13 +44,12 @@
 //! builder.add_language("de").unwrap();
 //! builder.subtract_script("zyyy").unwrap();
 //! let ranges: Vec<[u32; 2]> = builder.into();
-//! assert_eq!(
-//!     ranges,
-//!     [
-//!         [0x41, 0x5a], [0x61, 0x7a], [0xc4, 0xc4], [0xd6, 0xd6], [0xdc, 0xdc], [0xdf, 0xdf],
-//!         [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc], [0x1e9e, 0x1e9e],
-//!     ],
-//! );
+//! let characters: String = ranges
+//!     .into_iter()
+//!     .flat_map(|[start, end]| start..=end)
+//!     .filter_map(char::from_u32)
+//!     .collect();
+//! assert_eq!(characters, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜßäöüẞ");
 //! ```
 
 mod builder;
