@@ -1,4 +1,7 @@
 use super::Builder;
+use crate::Context;
+
+macro_rules! ok(($result:expr) => ($result.unwrap()));
 
 type Ranges = &'static [[u32; 2]];
 
@@ -27,8 +30,9 @@ fn add() {
             &[[0, u32::MAX]],
         ),
     ];
+    let context = Context::default();
     for (ranges, other, expected) in cases {
-        let mut builder = Builder::default();
+        let mut builder = Builder::new(&context);
         builder.add(ranges);
         builder.add(other);
         assert_eq!(Vec::from(builder), expected);
@@ -36,8 +40,52 @@ fn add() {
 }
 
 #[test]
+fn add_language() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    ok!(builder.add_language("en"));
+    assert_eq!(Vec::from(builder.clone()), [[0x61, 0x7a]]);
+    // The name is looked up irrespective of the case of letters.
+    ok!(builder.add_language("DE"));
+    assert_eq!(
+        Vec::from(builder.clone()),
+        [
+            [0x61, 0x7a],
+            [0xdf, 0xdf],
+            [0xe4, 0xe4],
+            [0xf6, 0xf6],
+            [0xfc, 0xfc]
+        ],
+    );
+    ok!(builder.add_language("sr-Latn"));
+    // A failure leaves the ranges as they are.
+    let ranges = Vec::from(builder.clone());
+    assert!(builder.add_language("latn").is_err());
+    assert!(builder.add_language("xx").is_err());
+    assert_eq!(Vec::from(builder), ranges);
+}
+
+#[test]
+fn add_script() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    ok!(builder.add_script("grek"));
+    assert_eq!(
+        Vec::from(builder.clone())[..2],
+        [[0x370, 0x373], [0x375, 0x377]]
+    );
+    let ranges = Vec::from(builder.clone());
+    ok!(builder.add_script("Grek"));
+    assert_eq!(Vec::from(builder.clone()), ranges);
+    assert!(builder.add_script("el").is_err());
+    assert!(builder.add_script("xxxx").is_err());
+    assert_eq!(Vec::from(builder), ranges);
+}
+
+#[test]
 fn add_unsorted() {
-    let mut builder = Builder::default();
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
     // A range whose first codepoint is above the last one is ignored.
     builder.add(&[
         [0x80, 0xff],
@@ -88,8 +136,9 @@ fn subtract() {
             &[[1, 0x1f], [0x7f, u32::MAX - 1]],
         ),
     ];
+    let context = Context::default();
     for (ranges, other, expected) in cases {
-        let mut builder = Builder::default();
+        let mut builder = Builder::new(&context);
         builder.add(ranges);
         builder.subtract(other);
         assert_eq!(Vec::from(builder), expected);
@@ -97,8 +146,50 @@ fn subtract() {
 }
 
 #[test]
+fn subtract_language() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add(&[[0x20, 0xff]]);
+    ok!(builder.subtract_language("de"));
+    assert_eq!(
+        Vec::from(builder.clone()),
+        [
+            [0x20, 0x60],
+            [0x7b, 0xde],
+            [0xe0, 0xe3],
+            [0xe5, 0xf5],
+            [0xf7, 0xfb],
+            [0xfd, 0xff]
+        ],
+    );
+    let ranges = Vec::from(builder.clone());
+    assert!(builder.subtract_language("latn").is_err());
+    assert_eq!(Vec::from(builder), ranges);
+}
+
+#[test]
+fn subtract_script() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add(&[[0x20, 0x7e]]);
+    ok!(builder.subtract_script("latn"));
+    assert_eq!(
+        Vec::from(builder.clone()),
+        [[0x20, 0x40], [0x5b, 0x60], [0x7b, 0x7e]]
+    );
+    ok!(builder.add_script("latn"));
+    ok!(builder.subtract_script("Latn"));
+    assert_eq!(
+        Vec::from(builder.clone()),
+        [[0x20, 0x40], [0x5b, 0x60], [0x7b, 0x7e]]
+    );
+    assert!(builder.subtract_script("en").is_err());
+}
+
+#[test]
 fn subtract_unsorted() {
-    let mut builder = Builder::default();
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
     builder.add(&[[0x20, 0x7e], [0xa0, 0xff]]);
     // A range whose first codepoint is above the last one is ignored.
     builder.subtract(&[[0x70, 0xaf], [0x7e, 0x20], [0x30, 0x39], [0x35, 0x40]]);

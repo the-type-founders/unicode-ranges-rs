@@ -36,11 +36,16 @@
 //! The codepoints are accumulated in a builder, which can also be used on its own:
 //!
 //! ```
-//! let mut builder = unicode_ranges::Builder::default();
-//! builder.add(&[[0x20, 0x7e], [0xa0, 0xff]]);
+//! let context = unicode_ranges::Context::default();
+//! let mut builder = unicode_ranges::Builder::new(&context);
+//! builder.add(&[[0x20, 0x7e]]);
+//! builder.add_language("de").unwrap();
 //! builder.subtract(&[[0x30, 0x39]]);
 //! let ranges: Vec<[u32; 2]> = builder.into();
-//! assert_eq!(ranges, [[0x20, 0x2f], [0x3a, 0x7e], [0xa0, 0xff]]);
+//! assert_eq!(
+//!     ranges,
+//!     [[0x20, 0x2f], [0x3a, 0x7e], [0xdf, 0xdf], [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc]],
+//! );
 //! ```
 
 mod builder;

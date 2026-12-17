@@ -15,38 +15,33 @@ pub struct Context {
 
 impl Context {
     /// Resolve items into codepoints, applying them in their order.
-    pub fn resolve(&self, items: &[Item]) -> Result<Builder> {
-        let mut builder = Builder::default();
+    pub fn resolve(&self, items: &[Item]) -> Result<Builder<'_>> {
+        let mut builder = Builder::new(self);
         for item in items {
-            let other = match item.set {
-                Set::Range(ref range) => std::slice::from_ref(range),
-                Set::Language(ref name) => match self.language(name) {
-                    Some(ranges) => ranges,
-                    _ => raise!("found no language {name}"),
-                },
-                Set::Script(ref name) => match self.script(name) {
-                    Some(ranges) => ranges,
-                    _ => raise!("found no script {name}"),
-                },
-                Set::Named(ref name) => match self.language(name).or_else(|| self.script(name)) {
-                    Some(ranges) => ranges,
-                    _ => raise!("found no language or script {name}"),
-                },
-            };
-            if item.negated {
-                builder.subtract(other);
-            } else {
-                builder.add(other);
+            match (item.negated, &item.set) {
+                (false, Set::Range(range)) => builder.add(std::slice::from_ref(range)),
+                (false, Set::Language(name)) => builder.add_language(name)?,
+                (false, Set::Script(name)) => builder.add_script(name)?,
+                (true, Set::Range(range)) => builder.subtract(std::slice::from_ref(range)),
+                (true, Set::Language(name)) => builder.subtract_language(name)?,
+                (true, Set::Script(name)) => builder.subtract_script(name)?,
+                (negated, Set::Named(name)) => {
+                    match self.language(name).or_else(|| self.script(name)) {
+                        Some(ranges) if negated => builder.subtract(ranges),
+                        Some(ranges) => builder.add(ranges),
+                        _ => raise!("found no language or script {name}"),
+                    }
+                }
             }
         }
         Ok(builder)
     }
 
-    fn language(&self, name: &str) -> Option<&'static [[u32; 2]]> {
+    pub(crate) fn language(&self, name: &str) -> Option<&'static [[u32; 2]]> {
         self.languages.get(&name.to_ascii_lowercase()).copied()
     }
 
-    fn script(&self, name: &str) -> Option<&'static [[u32; 2]]> {
+    pub(crate) fn script(&self, name: &str) -> Option<&'static [[u32; 2]]> {
         self.scripts.get(&name.to_ascii_lowercase()).copied()
     }
 }

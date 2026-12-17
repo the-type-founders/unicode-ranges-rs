@@ -3,15 +3,28 @@ mod tests;
 
 use std::borrow::Cow;
 
+use crate::error::raise;
+use crate::{Context, Result};
+
 /// A builder.
 ///
 /// It turns into ranges, which are sorted and neither overlap nor touch each other.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Builder {
+#[derive(Clone, Debug)]
+pub struct Builder<'l> {
+    context: &'l Context,
     ranges: Vec<[u32; 2]>,
 }
 
-impl Builder {
+impl<'l> Builder<'l> {
+    /// Create an instance.
+    #[inline]
+    pub fn new(context: &'l Context) -> Self {
+        Self {
+            context,
+            ranges: Default::default(),
+        }
+    }
+
     /// Add ranges.
     ///
     /// The ranges can be given in any order and can overlap. A range whose first codepoint is
@@ -19,6 +32,24 @@ impl Builder {
     pub fn add(&mut self, ranges: &[[u32; 2]]) {
         self.ranges.extend_from_slice(ranges);
         normalize(&mut self.ranges);
+    }
+
+    /// Add a language given by its BCP 47 tag.
+    pub fn add_language(&mut self, name: &str) -> Result<()> {
+        match self.context.language(name) {
+            Some(ranges) => self.add(ranges),
+            _ => raise!("found no language {name}"),
+        }
+        Ok(())
+    }
+
+    /// Add a script given by its ISO 15924 code.
+    pub fn add_script(&mut self, name: &str) -> Result<()> {
+        match self.context.script(name) {
+            Some(ranges) => self.add(ranges),
+            _ => raise!("found no script {name}"),
+        }
+        Ok(())
     }
 
     /// Subtract ranges.
@@ -62,9 +93,27 @@ impl Builder {
         }
         self.ranges = result;
     }
+
+    /// Subtract a language given by its BCP 47 tag.
+    pub fn subtract_language(&mut self, name: &str) -> Result<()> {
+        match self.context.language(name) {
+            Some(ranges) => self.subtract(ranges),
+            _ => raise!("found no language {name}"),
+        }
+        Ok(())
+    }
+
+    /// Subtract a script given by its ISO 15924 code.
+    pub fn subtract_script(&mut self, name: &str) -> Result<()> {
+        match self.context.script(name) {
+            Some(ranges) => self.subtract(ranges),
+            _ => raise!("found no script {name}"),
+        }
+        Ok(())
+    }
 }
 
-impl From<Builder> for Vec<[u32; 2]> {
+impl From<Builder<'_>> for Vec<[u32; 2]> {
     #[inline]
     fn from(builder: Builder) -> Self {
         builder.ranges
