@@ -1,0 +1,11 @@
+[package]
+name = "unicode-ranges"
+version = "0.0.1"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+authors = ["Ivan Ukhov <ivan.ukhov@gmail.com>"]
+description = "The package provides arithmetic on ranges of Unicode codepoints."
+documentation = "https://docs.rs/unicode-ranges"
+repository = "https://github.com/the-type-founders/unicode-ranges-rs"
+categories = ["text-processing"]
+keywords = ["range", "unicode"]
