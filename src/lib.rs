@@ -1,1 +1,62 @@
 //! Arithmetic on ranges of Unicode codepoints.
+//!
+//! Codepoints are given as closed ranges, each containing both the first and the last codepoint.
+//! A single codepoint is given as a range whose ends coincide.
+//!
+//! A set of codepoints can be composed of items separated by commas and given in the order of
+//! their application:
+//!
+//! ```text
+//! {item},{item},…
+//! ```
+//!
+//! An item adds codepoints or, when it starts with an exclamation mark, removes them. It is one
+//! of the following:
+//!
+//! * a codepoint in hexadecimal, as in `2019`,
+//! * a range of codepoints in hexadecimal, as in `20-7e`,
+//! * a language given by its BCP 47 tag, as in `language:de`,
+//! * a script given by its ISO 15924 code, as in `script:latn`, or
+//! * a name without a prefix, as in `latn`, which is a language or, failing that, a script.
+//!
+//! Whatever reads as a codepoint or a range is one, even if it is also the name of a language or a
+//! script, as in `de`. The prefixes are for telling them apart. The names of languages and scripts
+//! are looked up irrespective of the case of letters.
+//!
+//! ```
+//! let context = unicode_ranges::Context::default();
+//! let items = unicode_ranges::parse("20-7e,language:de,!30-39").unwrap();
+//! let ranges: Vec<[u32; 2]> = context.resolve(&items).unwrap().into();
+//! assert_eq!(
+//!     ranges,
+//!     [[0x20, 0x2f], [0x3a, 0x7e], [0xdf, 0xdf], [0xe4, 0xe4], [0xf6, 0xf6], [0xfc, 0xfc]],
+//! );
+//! ```
+//!
+//! The codepoints are accumulated in a builder, which can also be used on its own:
+//!
+//! ```
+//! let mut builder = unicode_ranges::Builder::default();
+//! builder.add(&[[0x20, 0x7e], [0xa0, 0xff]]);
+//! builder.subtract(&[[0x30, 0x39]]);
+//! let ranges: Vec<[u32; 2]> = builder.into();
+//! assert_eq!(ranges, [[0x20, 0x2f], [0x3a, 0x7e], [0xa0, 0xff]]);
+//! ```
+
+mod builder;
+mod context;
+mod error;
+mod item;
+
+#[cfg(test)]
+mod tests;
+
+pub use builder::Builder;
+pub use context::Context;
+pub use error::{Error, Result};
+pub use item::{Item, Set};
+
+/// Parse items separated by commas.
+pub fn parse(value: &str) -> Result<Vec<Item>> {
+    value.split(',').map(str::parse).collect()
+}
