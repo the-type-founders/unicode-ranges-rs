@@ -10,6 +10,13 @@ repository = "https://github.com/the-type-founders/unicode-ranges-rs"
 categories = ["text-processing"]
 keywords = ["range", "unicode"]
 
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+base64 = ["base64ct"]
+
 [dependencies]
+base64ct = { version = "1.8", features = ["alloc"], optional = true }
 unicode-languages = "4"
 unicode-scripts = "1.1"
