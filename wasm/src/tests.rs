@@ -11,7 +11,7 @@ fn encode() {
     );
     assert_eq!(
         super::encode(&[0xa0, 0xff, 0x20, 0x7e]).ok(),
-        Some(crate::encode(&[[0x20, 0x7e], [0xa0, 0xff]])),
+        Some(unicode_ranges::encode(&[[0x20, 0x7e], [0xa0, 0xff]])),
     );
     assert!(super::encode(&[0x20]).is_err());
     assert!(super::encode(&[0x20, 0x7e, 0xa0]).is_err());

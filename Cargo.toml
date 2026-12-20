@@ -1,6 +1,6 @@
 [package]
 name = "unicode-ranges"
-version = "1.2.0"
+version.workspace = true
 edition = "2024"
 license = "Apache-2.0 OR MIT"
 authors = ["Ivan Ukhov <ivan.ukhov@gmail.com>"]
@@ -13,21 +13,19 @@ keywords = ["range", "unicode"]
 [package.metadata.docs.rs]
 all-features = true
 
-[lib]
-crate-type = ["cdylib", "rlib"]
-
 [features]
 default = ["languages", "scripts"]
 base64 = ["base64ct"]
 languages = ["unicode-languages"]
 scripts = ["unicode-scripts"]
-wasm = ["base64", "dep:wasm-bindgen"]
 
 [dependencies]
 base64ct = { version = "1.8", features = ["alloc"], optional = true }
 unicode-languages = { version = "4", optional = true }
 unicode-scripts = { version = "1.1", optional = true }
-wasm-bindgen = { version = "0.2", optional = true }
 
-[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
-wasm-bindgen-test = "0.3"
+[workspace]
+members = ["wasm"]
+
+[workspace.package]
+version = "1.2.0"

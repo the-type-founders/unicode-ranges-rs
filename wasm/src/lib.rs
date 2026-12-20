@@ -1,4 +1,6 @@
-//! WebAssembly, which gives only the encoding of codepoints as data.
+//! Encoding of Unicode codepoints in WebAssembly.
+//!
+//! It gives the encoding of codepoints as data from the package `unicode-ranges` and nothing else.
 
 // The tests run in a browser.
 #[cfg(all(test, target_arch = "wasm32"))]
@@ -17,11 +19,11 @@ pub fn encode(ranges: &[u32]) -> Result<String, JsError> {
     if !rest.is_empty() {
         return Err(JsError::new("found an incomplete range"));
     }
-    Ok(crate::encode(ranges))
+    Ok(unicode_ranges::encode(ranges))
 }
 
 /// Encode the codepoints of a text as data.
 #[wasm_bindgen(js_name = encodeText)]
 pub fn encode_text(text: &str) -> String {
-    crate::encode_text(text)
+    unicode_ranges::encode_text(text)
 }
