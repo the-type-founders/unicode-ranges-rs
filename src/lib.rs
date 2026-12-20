@@ -90,6 +90,10 @@ mod context;
 mod data;
 mod error;
 mod item;
+#[cfg(feature = "languages")]
+mod language;
+#[cfg(feature = "scripts")]
+mod script;
 
 #[cfg(test)]
 mod tests;

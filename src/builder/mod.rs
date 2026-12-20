@@ -3,18 +3,14 @@ mod tests;
 
 use std::borrow::Cow;
 
-use crate::Context;
-#[cfg(any(feature = "languages", feature = "scripts"))]
-use crate::Result;
-#[cfg(any(feature = "languages", feature = "scripts"))]
 use crate::error::raise;
+use crate::{Context, Item, Result, Set};
 
 /// A builder.
 ///
 /// It turns into ranges, which are sorted and neither overlap nor touch each other.
 #[derive(Clone, Debug)]
 pub struct Builder<'l> {
-    #[cfg_attr(not(any(feature = "languages", feature = "scripts")), allow(dead_code))]
     context: &'l Context,
     ranges: Vec<[u32; 2]>,
 }
@@ -36,26 +32,6 @@ impl<'l> Builder<'l> {
     pub fn add(&mut self, ranges: &[[u32; 2]]) {
         self.ranges.extend_from_slice(ranges);
         normalize(&mut self.ranges);
-    }
-
-    /// Add a language given by its BCP 47 tag.
-    #[cfg(feature = "languages")]
-    pub fn add_language(&mut self, name: &str) -> Result<()> {
-        match self.context.language(name) {
-            Some(ranges) => self.add(ranges),
-            _ => raise!("found no language {name}"),
-        }
-        Ok(())
-    }
-
-    /// Add a script given by its ISO 15924 code.
-    #[cfg(feature = "scripts")]
-    pub fn add_script(&mut self, name: &str) -> Result<()> {
-        match self.context.script(name) {
-            Some(ranges) => self.add(ranges),
-            _ => raise!("found no script {name}"),
-        }
-        Ok(())
     }
 
     /// Add the codepoints of a text.
@@ -105,29 +81,35 @@ impl<'l> Builder<'l> {
         self.ranges = result;
     }
 
-    /// Subtract a language given by its BCP 47 tag.
-    #[cfg(feature = "languages")]
-    pub fn subtract_language(&mut self, name: &str) -> Result<()> {
-        match self.context.language(name) {
-            Some(ranges) => self.subtract(ranges),
-            _ => raise!("found no language {name}"),
-        }
-        Ok(())
-    }
-
-    /// Subtract a script given by its ISO 15924 code.
-    #[cfg(feature = "scripts")]
-    pub fn subtract_script(&mut self, name: &str) -> Result<()> {
-        match self.context.script(name) {
-            Some(ranges) => self.subtract(ranges),
-            _ => raise!("found no script {name}"),
-        }
-        Ok(())
-    }
-
     /// Subtract the codepoints of a text.
     pub fn subtract_text(&mut self, text: &str) {
         self.subtract(&collect(text));
+    }
+
+    // Apply an item.
+    pub(crate) fn apply(&mut self, item: &Item) -> Result<()> {
+        let context = self.context();
+        let ranges = match &item.set {
+            Set::Range(range) => std::slice::from_ref(range),
+            Set::Language(name) => context.language(name)?,
+            Set::Script(name) => context.script(name)?,
+            Set::Named(name) => match context.language(name).or_else(|_| context.script(name)) {
+                Ok(ranges) => ranges,
+                _ => raise!("found no language or script {name}"),
+            },
+        };
+        if item.negated {
+            self.subtract(ranges);
+        } else {
+            self.add(ranges);
+        }
+        Ok(())
+    }
+
+    // Return the context.
+    #[inline]
+    pub(crate) fn context(&self) -> &'l Context {
+        self.context
     }
 }
 

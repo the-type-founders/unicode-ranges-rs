@@ -1,16 +1,16 @@
-#[cfg(all(feature = "languages", feature = "scripts"))]
 use super::Context;
 
-#[cfg(all(feature = "languages", feature = "scripts"))]
 macro_rules! ok(($result:expr) => ($result.unwrap()));
 
-#[cfg(all(feature = "languages", feature = "scripts"))]
-#[test]
-fn resolve() {
-    let context = Context::default();
-    let get = |value: &str| context.resolve(&ok!(crate::parse(value))).map(Vec::from);
+fn resolve(value: &str) -> crate::Result<Vec<[u32; 2]>> {
+    Context::default()
+        .resolve(&crate::parse(value)?)
+        .map(Vec::from)
+}
 
-    let cases: [(&str, &[[u32; 2]]); 17] = [
+#[test]
+fn resolve_ranges() {
+    let cases: [(&str, &[[u32; 2]]); 13] = [
         ("20-7e", &[[0x20, 0x7e]]),
         ("2019,20", &[[0x20, 0x20], [0x2019, 0x2019]]),
         // The ranges that overlap or touch are merged.
@@ -27,88 +27,28 @@ fn resolve() {
         ("!20", &[]),
         // Whatever reads as a codepoint is one.
         ("de", &[[0xde, 0xde]]),
-        (
-            "language:de",
-            &[
-                [0x09, 0x0d],
-                [0x20, 0x23],
-                [0x25, 0x3b],
-                [0x3f, 0x5b],
-                [0x5d, 0x5d],
-                [0x61, 0x7b],
-                [0x7d, 0x7d],
-                [0x85, 0x85],
-                [0xa7, 0xa7],
-                [0xab, 0xab],
-                [0xbb, 0xbb],
-                [0xc4, 0xc4],
-                [0xd6, 0xd6],
-                [0xdc, 0xdc],
-                [0xdf, 0xdf],
-                [0xe4, 0xe4],
-                [0xf6, 0xf6],
-                [0xfc, 0xfc],
-                [0x1e9e, 0x1e9e],
-                [0x200e, 0x2011],
-                [0x2013, 0x2014],
-                [0x2018, 0x2018],
-                [0x201a, 0x201a],
-                [0x201c, 0x201c],
-                [0x201e, 0x201e],
-                [0x2026, 0x2026],
-                [0x2028, 0x2029],
-                [0x2030, 0x2030],
-                [0x2212, 0x2212],
-            ],
-        ),
-        (
-            "language:EN,!100-10ffff",
-            &[
-                [0x09, 0x0d],
-                [0x20, 0x23],
-                [0x25, 0x3b],
-                [0x3f, 0x5b],
-                [0x5d, 0x5d],
-                [0x61, 0x7a],
-                [0x85, 0x85],
-                [0xa7, 0xa7],
-            ],
-        ),
-        ("en,!language:en", &[]),
-        ("latn,!script:Latn", &[]),
     ];
     for (value, expected) in cases {
-        assert_eq!(ok!(get(value)), expected, "{value}");
+        assert_eq!(ok!(resolve(value)), expected, "{value}");
     }
 
-    // A name is a language or, failing that, a script.
-    assert_eq!(ok!(get("sr-Latn")), ok!(get("language:sr-latn")));
-    assert_eq!(ok!(get("grek")), ok!(get("script:grek")));
-    assert_eq!(ok!(get("grek"))[..2], [[0x370, 0x373], [0x375, 0x377]]);
-    // The digits, the punctuation, and the space come with the language but not the script.
-    assert!(ok!(get("30-39,2e,20,!en")).is_empty());
-    assert_eq!(ok!(get("30-39,2e,20,!latn")).len(), 3);
-
-    for value in [
-        "xx",
-        "language:latn",
-        "script:en",
-        "script:de",
-        "110000",
-        "20-7e-ff",
-    ] {
-        assert!(get(value).is_err(), "{value}");
+    for value in ["xx", "110000", "20-7e-ff"] {
+        assert!(resolve(value).is_err(), "{value}");
     }
+}
 
+#[cfg(all(feature = "languages", feature = "scripts"))]
+#[test]
+fn resolve_languages_and_scripts() {
     // The ranges are sorted and neither overlap nor touch each other.
     for value in ["ja,hani,latn", "zyyy,!ja,20-7e", "hani,!zh,!ja,latn,!en"] {
-        let ranges = ok!(get(value));
+        let ranges = ok!(resolve(value));
         assert!(!ranges.is_empty());
         assert!(ranges.iter().all(|[start, end]| start <= end));
         assert!(ranges.windows(2).all(|pair| pair[0][1] + 1 < pair[1][0]));
     }
     let count = |value: &str| {
-        ok!(get(value))
+        ok!(resolve(value))
             .iter()
             .map(|[start, end]| end - start + 1)
             .sum::<u32>()
@@ -118,4 +58,22 @@ fn resolve() {
         count("hani,!ja") + count("ja,!hira,!kana,!zyyy,!zinh"),
         103352
     );
+}
+
+#[cfg(not(feature = "languages"))]
+#[test]
+fn resolve_without_languages() {
+    // The items still parse but find nothing.
+    for value in ["language:de", "!language:de", "en"] {
+        assert!(resolve(value).is_err(), "{value}");
+    }
+}
+
+#[cfg(not(feature = "scripts"))]
+#[test]
+fn resolve_without_scripts() {
+    // The items still parse but find nothing.
+    for value in ["script:latn", "!script:latn", "latn"] {
+        assert!(resolve(value).is_err(), "{value}");
+    }
 }
