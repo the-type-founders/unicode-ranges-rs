@@ -1,7 +1,10 @@
+#[cfg(all(feature = "languages", feature = "scripts"))]
 use super::Context;
 
+#[cfg(all(feature = "languages", feature = "scripts"))]
 macro_rules! ok(($result:expr) => ($result.unwrap()));
 
+#[cfg(all(feature = "languages", feature = "scripts"))]
 #[test]
 fn resolve() {
     let context = Context::default();

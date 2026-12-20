@@ -1,6 +1,7 @@
 use super::Builder;
 use crate::Context;
 
+#[cfg(any(feature = "languages", feature = "scripts"))]
 macro_rules! ok(($result:expr) => ($result.unwrap()));
 
 type Ranges = &'static [[u32; 2]];
@@ -39,6 +40,7 @@ fn add() {
     }
 }
 
+#[cfg(feature = "languages")]
 #[test]
 fn add_language() {
     let context = Context::default();
@@ -95,6 +97,7 @@ fn add_language() {
     assert_eq!(Vec::from(builder), ranges);
 }
 
+#[cfg(feature = "scripts")]
 #[test]
 fn add_script() {
     let context = Context::default();
@@ -175,6 +178,7 @@ fn subtract() {
     }
 }
 
+#[cfg(feature = "languages")]
 #[test]
 fn subtract_language() {
     let context = Context::default();
@@ -208,6 +212,7 @@ fn subtract_language() {
     assert_eq!(Vec::from(builder), ranges);
 }
 
+#[cfg(feature = "scripts")]
 #[test]
 fn subtract_script() {
     let context = Context::default();

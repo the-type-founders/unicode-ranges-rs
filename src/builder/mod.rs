@@ -3,14 +3,18 @@ mod tests;
 
 use std::borrow::Cow;
 
+use crate::Context;
+#[cfg(any(feature = "languages", feature = "scripts"))]
+use crate::Result;
+#[cfg(any(feature = "languages", feature = "scripts"))]
 use crate::error::raise;
-use crate::{Context, Result};
 
 /// A builder.
 ///
 /// It turns into ranges, which are sorted and neither overlap nor touch each other.
 #[derive(Clone, Debug)]
 pub struct Builder<'l> {
+    #[cfg_attr(not(any(feature = "languages", feature = "scripts")), allow(dead_code))]
     context: &'l Context,
     ranges: Vec<[u32; 2]>,
 }
@@ -35,6 +39,7 @@ impl<'l> Builder<'l> {
     }
 
     /// Add a language given by its BCP 47 tag.
+    #[cfg(feature = "languages")]
     pub fn add_language(&mut self, name: &str) -> Result<()> {
         match self.context.language(name) {
             Some(ranges) => self.add(ranges),
@@ -44,6 +49,7 @@ impl<'l> Builder<'l> {
     }
 
     /// Add a script given by its ISO 15924 code.
+    #[cfg(feature = "scripts")]
     pub fn add_script(&mut self, name: &str) -> Result<()> {
         match self.context.script(name) {
             Some(ranges) => self.add(ranges),
@@ -95,6 +101,7 @@ impl<'l> Builder<'l> {
     }
 
     /// Subtract a language given by its BCP 47 tag.
+    #[cfg(feature = "languages")]
     pub fn subtract_language(&mut self, name: &str) -> Result<()> {
         match self.context.language(name) {
             Some(ranges) => self.subtract(ranges),
@@ -104,6 +111,7 @@ impl<'l> Builder<'l> {
     }
 
     /// Subtract a script given by its ISO 15924 code.
+    #[cfg(feature = "scripts")]
     pub fn subtract_script(&mut self, name: &str) -> Result<()> {
         match self.context.script(name) {
             Some(ranges) => self.subtract(ranges),

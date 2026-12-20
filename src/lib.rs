@@ -20,11 +20,16 @@
 //! * a script given by its ISO 15924 code, as in `script:latn`, or
 //! * a name without a prefix, as in `latn`, which is a language or, failing that, a script.
 //!
+//! The languages come with the feature `languages` and the scripts with the feature `scripts`,
+//! both of which are enabled by default.
+//!
 //! Whatever reads as a codepoint or a range is one, even if it is also the name of a language or a
 //! script, as in `de`. The prefixes are for telling them apart. The names of languages and scripts
 //! are looked up irrespective of the case of letters.
 //!
 //! ```
+//! # #[cfg(all(feature = "languages", feature = "scripts"))]
+//! # {
 //! let context = unicode_ranges::Context::default();
 //! let items = unicode_ranges::parse("language:de,!script:zyyy").unwrap();
 //! let ranges: Vec<[u32; 2]> = context.resolve(&items).unwrap().into();
@@ -34,6 +39,7 @@
 //!     .filter_map(char::from_u32)
 //!     .collect();
 //! assert_eq!(characters, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜßäöüẞ");
+//! # }
 //! ```
 //!
 //! With the feature `base64`, a set of codepoints can also be given as data, which are its
@@ -47,7 +53,7 @@
 //! data, which makes them suitable for telling sets apart:
 //!
 //! ```
-//! # #[cfg(feature = "base64")]
+//! # #[cfg(all(feature = "base64", feature = "languages", feature = "scripts"))]
 //! # {
 //! let context = unicode_ranges::Context::default();
 //! let items = unicode_ranges::parse("language:de,!script:zyyy").unwrap();
@@ -62,6 +68,8 @@
 //! The codepoints are accumulated in a builder, which can also be used on its own:
 //!
 //! ```
+//! # #[cfg(all(feature = "languages", feature = "scripts"))]
+//! # {
 //! let context = unicode_ranges::Context::default();
 //! let mut builder = unicode_ranges::Builder::new(&context);
 //! builder.add_language("de").unwrap();
@@ -73,6 +81,7 @@
 //!     .filter_map(char::from_u32)
 //!     .collect();
 //! assert_eq!(characters, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜßäöüẞ");
+//! # }
 //! ```
 
 mod builder;
