@@ -104,6 +104,8 @@ mod item;
 mod language;
 #[cfg(feature = "scripts")]
 mod script;
+#[cfg(feature = "wasm")]
+mod wasm;
 
 #[cfg(test)]
 mod tests;
