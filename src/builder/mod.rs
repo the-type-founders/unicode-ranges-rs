@@ -58,6 +58,11 @@ impl<'l> Builder<'l> {
         Ok(())
     }
 
+    /// Add the codepoints of a text.
+    pub fn add_text(&mut self, text: &str) {
+        self.add(&collect(text));
+    }
+
     /// Subtract ranges.
     ///
     /// The ranges can be given in any order and can overlap. A range whose first codepoint is
@@ -119,6 +124,11 @@ impl<'l> Builder<'l> {
         }
         Ok(())
     }
+
+    /// Subtract the codepoints of a text.
+    pub fn subtract_text(&mut self, text: &str) {
+        self.subtract(&collect(text));
+    }
 }
 
 impl From<Builder<'_>> for Vec<[u32; 2]> {
@@ -126,6 +136,14 @@ impl From<Builder<'_>> for Vec<[u32; 2]> {
     fn from(builder: Builder) -> Self {
         builder.ranges
     }
+}
+
+// Collect the codepoints of a text as ranges.
+fn collect(text: &str) -> Vec<[u32; 2]> {
+    text.chars()
+        .map(u32::from)
+        .map(|value| [value, value])
+        .collect()
 }
 
 // Check if the ranges are sorted and do not overlap.

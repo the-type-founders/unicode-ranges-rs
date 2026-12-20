@@ -116,6 +116,28 @@ fn add_script() {
 }
 
 #[test]
+fn add_text() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add_text("");
+    assert!(Vec::from(builder.clone()).is_empty());
+    // The codepoints are taken as they are, in any order and with repetitions.
+    builder.add_text("cabbage");
+    assert_eq!(
+        Vec::from(builder.clone()),
+        [[0x61, 0x63], [0x65, 0x65], [0x67, 0x67]]
+    );
+    builder.add_text("fd");
+    assert_eq!(Vec::from(builder.clone()), [[0x61, 0x67]]);
+    // A text beyond the Basic Multilingual Plane gives its codepoints and not its surrogates.
+    builder.add_text("Ä😀");
+    assert_eq!(
+        Vec::from(builder),
+        [[0x61, 0x67], [0xc4, 0xc4], [0x1f600, 0x1f600]]
+    );
+}
+
+#[test]
 fn add_unsorted() {
     let context = Context::default();
     let mut builder = Builder::new(&context);
@@ -230,6 +252,30 @@ fn subtract_script() {
         [[0x20, 0x40], [0x5b, 0x60], [0x7b, 0x7e]]
     );
     assert!(builder.subtract_script("en").is_err());
+}
+
+#[test]
+fn subtract_text() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add(&[[0x20, 0x7e], [0x1f600, 0x1f600]]);
+    builder.subtract_text("");
+    assert_eq!(
+        Vec::from(builder.clone()),
+        [[0x20, 0x7e], [0x1f600, 0x1f600]]
+    );
+    // The codepoints are taken as they are, in any order and with repetitions.
+    builder.subtract_text("cabbage 😀");
+    assert_eq!(
+        Vec::from(builder.clone()),
+        [[0x21, 0x60], [0x64, 0x64], [0x66, 0x66], [0x68, 0x7e]]
+    );
+    // What is not there is ignored.
+    builder.subtract_text("Ä");
+    assert_eq!(
+        Vec::from(builder),
+        [[0x21, 0x60], [0x64, 0x64], [0x66, 0x66], [0x68, 0x7e]]
+    );
 }
 
 #[test]
