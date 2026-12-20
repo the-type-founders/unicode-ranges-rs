@@ -21,9 +21,7 @@ test:
 
 .PHONY: wasm-build
 wasm-build:
-	wasm-pack build --scope the-type-founders --target web --out-name unicode_ranges wasm
-	# The package is named after the crate it is for, not after the one that makes it.
-	cd wasm/pkg && npm pkg set name=@the-type-founders/unicode-ranges
+	./wasm-build.sh
 
 .PHONY: wasm-test
 wasm-test:
