@@ -25,3 +25,23 @@ fn encode_text() {
         "base64:IAEJABoAGgEFAAEAAQADAA",
     );
 }
+
+#[wasm_bindgen_test]
+fn expand() {
+    assert_eq!(
+        super::expand("20-7e,a0").ok().as_deref(),
+        Some("U+20-7E, U+A0"),
+    );
+    assert_eq!(
+        super::expand("a0,20-7e,!41-5a,1f600").ok().as_deref(),
+        Some("U+20-40, U+5B-7E, U+A0, U+1F600"),
+    );
+    assert_eq!(
+        super::expand(&super::encode_text("Hi!")).ok().as_deref(),
+        Some("U+21, U+48, U+69"),
+    );
+    assert!(super::expand("a0,!a0").is_err());
+    assert!(super::expand("language:de").is_err());
+    assert!(super::expand("script:latn").is_err());
+    assert!(super::expand("2x").is_err());
+}
