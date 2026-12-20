@@ -65,6 +65,16 @@
 //! # }
 //! ```
 //!
+//! The codepoints of a text can also be encoded directly:
+//!
+//! ```
+//! # #[cfg(feature = "base64")]
+//! # {
+//! let data = unicode_ranges::encode_text("Hello, world!");
+//! assert_eq!(data, "base64:IAEJABoAGgEFAAEAAQADAA");
+//! # }
+//! ```
+//!
 //! The codepoints are accumulated in a builder, which can also be used on its own:
 //!
 //! ```
@@ -101,7 +111,7 @@ mod tests;
 pub use builder::Builder;
 pub use context::Context;
 #[cfg(feature = "base64")]
-pub use data::encode;
+pub use data::{encode, encode_text};
 pub use error::{Error, Result};
 pub use item::{Item, Set};
 

@@ -64,6 +64,14 @@ pub fn encode(ranges: &[[u32; 2]]) -> String {
     value
 }
 
+/// Encode the codepoints of a text as data.
+///
+/// The codepoints are taken as they are. The same codepoints give the same data however they are
+/// ordered or repeated in the text.
+pub fn encode_text(text: &str) -> String {
+    encode(&crate::builder::collect(text))
+}
+
 // Read a number, which is in groups of seven bits starting from the lowest ones, with the
 // highest bit of a byte telling if there is more. It is to be in as few bytes as it takes.
 fn read(data: &mut &[u8]) -> Option<u32> {

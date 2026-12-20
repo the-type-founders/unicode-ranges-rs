@@ -95,3 +95,38 @@ fn encode() {
     let data = ok!(value.strip_prefix(PREFIX));
     assert_eq!(unpack(ok!(decode(data))), ranges);
 }
+
+#[test]
+fn encode_text() {
+    assert_eq!(super::encode_text(""), "base64:");
+    let text = (0x20..=0x7e).filter_map(char::from_u32).collect::<String>();
+    assert_eq!(super::encode_text(&text), "base64:IF4");
+    // The same codepoints give the same data however they are ordered or repeated.
+    assert_eq!(
+        super::encode_text("cabbage"),
+        super::encode(&[[0x61, 0x63], [0x65, 0x65], [0x67, 0x67]]),
+    );
+    assert_eq!(super::encode_text("cabbage"), super::encode_text("abceg"));
+    // A text beyond the Basic Multilingual Plane gives its codepoints and not its surrogates.
+    assert_eq!(
+        super::encode_text("Ä😀"),
+        super::encode(&[[0xc4, 0xc4], [0x1f600, 0x1f600]]),
+    );
+    // What is encoded is decoded as it is.
+    let value = super::encode_text("Hello, world! 😀");
+    let data = ok!(value.strip_prefix(PREFIX));
+    assert_eq!(
+        unpack(ok!(decode(data))),
+        [
+            [0x20, 0x21],
+            [0x2c, 0x2c],
+            [0x48, 0x48],
+            [0x64, 0x65],
+            [0x6c, 0x6c],
+            [0x6f, 0x6f],
+            [0x72, 0x72],
+            [0x77, 0x77],
+            [0x1f600, 0x1f600],
+        ],
+    );
+}

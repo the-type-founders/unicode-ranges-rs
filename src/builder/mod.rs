@@ -121,7 +121,7 @@ impl From<Builder<'_>> for Vec<[u32; 2]> {
 }
 
 // Collect the codepoints of a text as ranges.
-fn collect(text: &str) -> Vec<[u32; 2]> {
+pub(crate) fn collect(text: &str) -> Vec<[u32; 2]> {
     text.chars()
         .map(u32::from)
         .map(|value| [value, value])
