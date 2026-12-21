@@ -8,8 +8,8 @@ use crate::{Item, Result, Set};
 
 pub const PREFIX: &str = "base64:";
 
-// The last code point in Unicode.
-const LAST: u32 = 0x10ffff;
+// The last codepoint in Unicode.
+const LAST_CODEPOINT: u32 = 0x10ffff;
 
 // Decode ranges, accepting only what the encoding gives so that the same codepoints cannot be
 // given in more than one way.
@@ -25,7 +25,7 @@ pub fn decode(data: &str) -> Result<Vec<Item>> {
         let range = first.and_then(|first: u32| {
             let start = first.checked_add(read(&mut data)?)?;
             let end = start.checked_add(read(&mut data)?)?;
-            (end <= LAST).then_some([start, end])
+            (end <= LAST_CODEPOINT).then_some([start, end])
         });
         let Some([start, end]) = range else {
             raise!("found malformed data");
@@ -48,8 +48,8 @@ pub fn decode(data: &str) -> Result<Vec<Item>> {
 pub fn encode(ranges: &[[u32; 2]]) -> String {
     let mut ranges = ranges
         .iter()
-        .filter(|[start, _]| *start <= LAST)
-        .map(|[start, end]| [*start, (*end).min(LAST)])
+        .filter(|[start, _]| *start <= LAST_CODEPOINT)
+        .map(|[start, end]| [*start, (*end).min(LAST_CODEPOINT)])
         .collect::<Vec<_>>();
     crate::builder::normalize(&mut ranges);
     let mut data = Vec::with_capacity(2 * ranges.len());

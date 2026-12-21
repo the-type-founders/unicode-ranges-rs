@@ -6,8 +6,8 @@ use std::str::FromStr;
 use crate::error::raise;
 use crate::{Error, Result};
 
-const LANGUAGE: &str = "language:";
-const SCRIPT: &str = "script:";
+const LANGUAGE_PREFIX: &str = "language:";
+const SCRIPT_PREFIX: &str = "script:";
 
 /// An item.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -39,9 +39,9 @@ impl FromStr for Item {
             Some(rest) => (true, rest),
             _ => (false, value),
         };
-        let set = if let Some(name) = rest.strip_prefix(LANGUAGE) {
+        let set = if let Some(name) = rest.strip_prefix(LANGUAGE_PREFIX) {
             Set::Language(parse_name(name, value)?)
-        } else if let Some(name) = rest.strip_prefix(SCRIPT) {
+        } else if let Some(name) = rest.strip_prefix(SCRIPT_PREFIX) {
             Set::Script(parse_name(name, value)?)
         } else if let Some(start) = parse_codepoint(rest) {
             Set::Range([start, start])
