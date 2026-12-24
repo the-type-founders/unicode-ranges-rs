@@ -111,6 +111,13 @@ impl<'l> Builder<'l> {
     pub(crate) fn context(&self) -> &'l Context {
         self.context
     }
+
+    // Return the ranges.
+    #[cfg(feature = "slices")]
+    #[inline]
+    pub(crate) fn ranges(&self) -> &[[u32; 2]] {
+        &self.ranges
+    }
 }
 
 impl From<Builder<'_>> for Vec<[u32; 2]> {

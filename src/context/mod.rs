@@ -11,6 +11,8 @@ use crate::{Builder, Item, Result};
 pub struct Context {
     pub(crate) languages: HashMap<String, Vec<[u32; 2]>>,
     pub(crate) scripts: HashMap<String, &'static [[u32; 2]]>,
+    #[cfg(feature = "slices")]
+    pub(crate) slices: HashMap<String, &'static [&'static [[u32; 2]]]>,
 }
 
 impl Context {
@@ -41,8 +43,8 @@ impl Context {
 }
 
 impl Default for Context {
-    /// Create an instance with all languages and scripts, which come with the features
-    /// `languages` and `scripts`, respectively.
+    /// Create an instance with all languages, scripts, and slices, which come with the features
+    /// `languages`, `scripts`, and `slices`, respectively.
     ///
     /// A language is given by what it takes to write in it, which is its letters in all cases,
     /// its numbers, its punctuation, and whitespace.
@@ -50,11 +52,15 @@ impl Default for Context {
         let context = Self {
             languages: Default::default(),
             scripts: Default::default(),
+            #[cfg(feature = "slices")]
+            slices: Default::default(),
         };
         #[cfg(feature = "languages")]
         let context = context.with_languages();
         #[cfg(feature = "scripts")]
         let context = context.with_scripts();
+        #[cfg(feature = "slices")]
+        let context = context.with_slices();
         context
     }
 }

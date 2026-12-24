@@ -75,6 +75,31 @@
 //! # }
 //! ```
 //!
+//! With the feature `slices`, the codepoints can be sliced as a language with a large character
+//! set is, which gives those that are likely to be needed together, starting from those that a
+//! text is most likely to need:
+//!
+//! ```
+//! # #[cfg(feature = "slices")]
+//! # {
+//! let context = unicode_ranges::Context::default();
+//! let mut builder = unicode_ranges::Builder::new(&context);
+//! builder.add_text("日本語のテキスト");
+//! let slices = builder.slice("ja").unwrap();
+//! let characters: Vec<String> = slices
+//!     .into_iter()
+//!     .map(|ranges| {
+//!         ranges
+//!             .into_iter()
+//!             .flat_map(|[start, end]| start..=end)
+//!             .filter_map(char::from_u32)
+//!             .collect()
+//!     })
+//!     .collect();
+//! assert_eq!(characters, ["のキステト", "日", "本", "語"]);
+//! # }
+//! ```
+//!
 //! The codepoints are accumulated in a builder, which can also be used on its own:
 //!
 //! ```
@@ -104,6 +129,8 @@ mod item;
 mod language;
 #[cfg(feature = "scripts")]
 mod script;
+#[cfg(feature = "slices")]
+mod slice;
 
 #[cfg(test)]
 mod tests;
