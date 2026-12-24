@@ -24,4 +24,4 @@ slices = ["unicode-slices"]
 base64ct = { version = "1.8", features = ["alloc"], optional = true }
 unicode-languages = { version = "4", optional = true }
 unicode-scripts = { version = "1.1", optional = true }
-unicode-slices = { version = "0.1", path = "../unicode-slices-rs", optional = true }
+unicode-slices = { version = "0.1", optional = true }
