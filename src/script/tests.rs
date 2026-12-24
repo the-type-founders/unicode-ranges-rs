@@ -58,3 +58,64 @@ fn resolve_script() {
         assert!(resolve(value).is_err(), "{value}");
     }
 }
+
+#[test]
+fn split_by_script() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    // The last one is for private use, and hence its script is unknown.
+    builder.add_text("Hello, мир! 日本語のテキスト\u{301}\u{e000}");
+    assert_eq!(
+        builder.split_by_script(),
+        [
+            ("Cyrl", vec![[0x438, 0x438], [0x43c, 0x43c], [0x440, 0x440]]),
+            (
+                "Hani",
+                vec![[0x65e5, 0x65e5], [0x672c, 0x672c], [0x8a9e, 0x8a9e]]
+            ),
+            ("Hira", vec![[0x306e, 0x306e]]),
+            (
+                "Kana",
+                vec![
+                    [0x30ad, 0x30ad],
+                    [0x30b9, 0x30b9],
+                    [0x30c6, 0x30c6],
+                    [0x30c8, 0x30c8],
+                ],
+            ),
+            (
+                "Latn",
+                vec![[0x48, 0x48], [0x65, 0x65], [0x6c, 0x6c], [0x6f, 0x6f]],
+            ),
+            ("Zinh", vec![[0x301, 0x301]]),
+            ("Zyyy", vec![[0x20, 0x21], [0x2c, 0x2c]]),
+            ("Zzzz", vec![[0xe000, 0xe000]]),
+        ],
+    );
+    assert!(Builder::new(&context).split_by_script().is_empty());
+}
+
+#[test]
+fn split_by_script_everything() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add(&[[0, 0x10ffff]]);
+    let scripts = builder.split_by_script();
+    assert!(scripts.windows(2).all(|pair| pair[0].0 < pair[1].0));
+    for (name, ranges) in &scripts {
+        assert_eq!(ranges, ok!(context.script(name)), "{name}");
+        assert!(ranges.windows(2).all(|pair| pair[0][1] + 1 < pair[1][0]));
+    }
+    // A codepoint belongs to one script only, and none is left out.
+    let count = scripts
+        .iter()
+        .flat_map(|(_, ranges)| ranges)
+        .map(|[start, end]| end - start + 1)
+        .sum::<u32>();
+    assert_eq!(count, 0x110000);
+    let mut other = Builder::new(&context);
+    for (_, ranges) in &scripts {
+        other.add(ranges);
+    }
+    assert_eq!(Vec::from(other), [[0, 0x10ffff]]);
+}

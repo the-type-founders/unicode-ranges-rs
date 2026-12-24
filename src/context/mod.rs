@@ -10,7 +10,8 @@ use crate::{Builder, Item, Result};
 #[derive(Clone, Debug)]
 pub struct Context {
     pub(crate) languages: HashMap<String, Vec<[u32; 2]>>,
-    pub(crate) scripts: HashMap<String, &'static [[u32; 2]]>,
+    // The scripts by their codes in lowercase, each with its code as it is written.
+    pub(crate) scripts: HashMap<String, (&'static str, &'static [[u32; 2]])>,
     #[cfg(feature = "slices")]
     pub(crate) slices: HashMap<String, &'static [&'static [[u32; 2]]]>,
 }
@@ -36,7 +37,7 @@ impl Context {
     // Return the codepoints of a script given by its ISO 15924 code.
     pub(crate) fn script(&self, name: &str) -> Result<&'static [[u32; 2]]> {
         match self.scripts.get(&name.to_ascii_lowercase()) {
-            Some(ranges) => Ok(ranges),
+            Some((_, ranges)) => Ok(ranges),
             _ => raise!("found no script {name}"),
         }
     }

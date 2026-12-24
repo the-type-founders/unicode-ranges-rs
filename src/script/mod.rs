@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod tests;
 
+use crate::builder::intersect;
 use crate::{Builder, Context, Result};
 
 impl Builder<'_> {
@@ -17,6 +18,25 @@ impl Builder<'_> {
         self.subtract(ranges);
         Ok(())
     }
+
+    /// Split the codepoints by script.
+    ///
+    /// Each script is given by its ISO 15924 code, as in `Latn`, along with the codepoints that
+    /// it has. The scripts are sorted by code, and those without any of the codepoints are left
+    /// out. A codepoint belongs to one script only, and none is left out, since those that are
+    /// common to scripts, inherited, and unknown belong to `Zyyy`, `Zinh`, and `Zzzz`,
+    /// respectively. The ranges of a script are sorted and neither overlap nor touch each other.
+    pub fn split_by_script(&self) -> Vec<(&'static str, Vec<[u32; 2]>)> {
+        let mut scripts = self
+            .context()
+            .scripts
+            .values()
+            .map(|(code, ranges)| (*code, intersect(self.ranges(), ranges)))
+            .filter(|(_, ranges)| !ranges.is_empty())
+            .collect::<Vec<_>>();
+        scripts.sort_unstable_by_key(|(code, _)| *code);
+        scripts
+    }
 }
 
 impl Context {
@@ -25,7 +45,7 @@ impl Context {
         self.scripts.extend(
             unicode_scripts::Context::default()
                 .iter()
-                .map(|(script, ranges)| (script.code.to_ascii_lowercase(), ranges)),
+                .map(|(script, ranges)| (script.code.to_ascii_lowercase(), (script.code, ranges))),
         );
         self
     }

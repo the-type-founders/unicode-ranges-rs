@@ -1,6 +1,7 @@
 #[cfg(test)]
 mod tests;
 
+use crate::builder::intersect;
 use crate::error::raise;
 use crate::{Builder, Context, Result};
 
@@ -40,30 +41,4 @@ impl Context {
         );
         self
     }
-}
-
-// Return what two sets of ranges have in common, each being sorted and not overlapping. The
-// result is sorted, and its ranges neither overlap nor touch each other if those of the first
-// set do not.
-fn intersect(one: &[[u32; 2]], other: &[[u32; 2]]) -> Vec<[u32; 2]> {
-    let mut result: Vec<[u32; 2]> = vec![];
-    let (mut i, mut j) = (0, 0);
-    while i < one.len() && j < other.len() {
-        let start = one[i][0].max(other[j][0]);
-        let end = one[i][1].min(other[j][1]);
-        if start <= end {
-            // The ranges of the second set might touch each other.
-            match result.last_mut() {
-                Some(last) if last[1] + 1 == start => last[1] = end,
-                _ => result.push([start, end]),
-            }
-        }
-        // The one that ends first has nothing else in common.
-        if one[i][1] < other[j][1] {
-            i += 1;
-        } else {
-            j += 1;
-        }
-    }
-    result
 }
