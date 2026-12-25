@@ -116,6 +116,23 @@ impl<'l> Builder<'l> {
         slice(context, &codepoints, size, limit)
     }
 
+    /// Slice the codepoints by their order.
+    ///
+    /// The codepoints are sliced as they come, starting from the first one. A codepoint belongs
+    /// to one slice only, and none is left out.
+    ///
+    /// The slices have as many codepoints as one another, give or take one. Their number is the
+    /// smallest one that leaves none with more codepoints than the size unless it is above the
+    /// limit, in which case it is the limit. Neither the size nor the limit can be zero.
+    pub fn slice_by_codepoint(&self, size: usize, limit: usize) -> Result<Vec<Builder<'l>>> {
+        let codepoints = self
+            .ranges()
+            .iter()
+            .flat_map(|&[start, end]| start..=end)
+            .collect::<Vec<_>>();
+        slice(self.context(), &codepoints, size, limit)
+    }
+
     // Create an instance given ranges that are sorted and neither overlap nor touch each other.
     #[inline]
     fn with_ranges(context: &'l Context, ranges: Vec<[u32; 2]>) -> Self {

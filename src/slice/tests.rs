@@ -239,6 +239,60 @@ fn slice_by_language_everything() {
     assert_eq!(ok!(builder.slice_by_language("ko", 100, 64)).len(), 64);
 }
 
+#[test]
+fn slice_by_codepoint() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add(&[[0x30, 0x39], [0x41, 0x46]]);
+    let slice = |size: usize, limit: usize| {
+        ok!(builder.slice_by_codepoint(size, limit))
+            .into_iter()
+            .map(Vec::from)
+            .collect::<Vec<_>>()
+    };
+
+    // The slices have as many codepoints as one another, give or take one.
+    assert_eq!(
+        slice(6, 10),
+        [
+            vec![[0x30, 0x35]],
+            vec![[0x36, 0x39], [0x41, 0x41]],
+            vec![[0x42, 0x46]],
+        ],
+    );
+    assert_eq!(
+        slice(8, 10),
+        [vec![[0x30, 0x37]], vec![[0x38, 0x39], [0x41, 0x46]]],
+    );
+    assert_eq!(slice(16, 10), [vec![[0x30, 0x39], [0x41, 0x46]]]);
+    assert_eq!(slice(100, 10), [vec![[0x30, 0x39], [0x41, 0x46]]]);
+    assert_eq!(slice(1, 100).len(), 16);
+    // The limit comes before the size.
+    assert_eq!(slice(1, 2), slice(8, 10));
+    assert_eq!(slice(6, 1), slice(16, 10));
+
+    assert!(builder.slice_by_codepoint(0, 10).is_err());
+    assert!(builder.slice_by_codepoint(6, 0).is_err());
+    assert!(ok!(Builder::new(&context).slice_by_codepoint(6, 10)).is_empty());
+}
+
+#[test]
+fn slice_by_codepoint_everything() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add(&[[0, 0x10ffff]]);
+    let slices = ok!(builder.slice_by_codepoint(0x10000, 100))
+        .into_iter()
+        .map(Vec::from)
+        .collect::<Vec<_>>();
+    // A codepoint belongs to one slice only, and none is left out.
+    assert_eq!(slices.len(), 17);
+    for (index, ranges) in slices.iter().enumerate() {
+        let start = index as u32 * 0x10000;
+        assert_eq!(ranges, &[[start, start + 0xffff]]);
+    }
+}
+
 fn count(ranges: &[[u32; 2]]) -> usize {
     ranges
         .iter()
