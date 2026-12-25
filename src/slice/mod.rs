@@ -19,103 +19,6 @@ pub struct Language {
 }
 
 impl<'l> Builder<'l> {
-    /// Partition the codepoints by script.
-    ///
-    /// Each script is given by its ISO 15924 code, as in `Latn`, along with the codepoints that
-    /// it has. The scripts are sorted by code, and those without any of the codepoints are left
-    /// out. A codepoint belongs to one script only, and none is left out, since those that are
-    /// common to scripts, inherited, and unknown belong to `Zyyy`, `Zinh`, and `Zzzz`,
-    /// respectively.
-    pub fn partition_by_script(&self) -> Vec<(&'static str, Builder<'l>)> {
-        let context = self.context();
-        let mut scripts = context
-            .scripts
-            .values()
-            .map(|(code, ranges)| (*code, intersect(self.ranges(), ranges)))
-            .filter(|(_, ranges)| !ranges.is_empty())
-            .map(|(code, ranges)| (code, Builder::with_ranges(context, ranges)))
-            .collect::<Vec<_>>();
-        scripts.sort_unstable_by_key(|(code, _)| *code);
-        scripts
-    }
-
-    /// Partition the codepoints by language given the ISO 15924 code of the script that they
-    /// belong to, as [`Builder::partition_by_script`] gives them.
-    ///
-    /// The codepoints are partitioned in two. The first part is given by the BCP 47 tag of a
-    /// language, as in `zh-Hant`, along with the codepoints that the language has, and the
-    /// second part has the rest. A codepoint belongs to one part only, and none is left out.
-    ///
-    /// The language is one that has slices and is written in the script. Of several such
-    /// languages, the one having the most of the codepoints is taken and, of several of those,
-    /// the one whose tag sorts first. The first part is left out when no such language has any
-    /// of the codepoints, in which case the second part has all of them.
-    pub fn partition_by_language(
-        &self,
-        script: &str,
-    ) -> (Option<(&'static str, Builder<'l>)>, Builder<'l>) {
-        let context = self.context();
-        let language = context
-            .slices
-            .values()
-            .filter(|language| {
-                language
-                    .scripts
-                    .iter()
-                    .any(|other| other.eq_ignore_ascii_case(script))
-            })
-            .map(|language| (language, intersect(self.ranges(), &language.ranges)))
-            .filter(|(_, ranges)| !ranges.is_empty())
-            // The first of the largest ones is taken.
-            .min_by_key(|(language, ranges)| (std::cmp::Reverse(count(ranges)), language.code));
-        match language {
-            Some((language, ranges)) => {
-                let mut rest = self.clone();
-                rest.subtract(&ranges);
-                (
-                    Some((language.code, Builder::with_ranges(context, ranges))),
-                    rest,
-                )
-            }
-            _ => (None, self.clone()),
-        }
-    }
-
-    /// Slice the codepoints by a language given by its BCP 47 tag.
-    ///
-    /// The language is one that has slices, each of which has the codepoints that are likely to
-    /// be needed together. The codepoints are put in the order of the slices of the language,
-    /// starting from the one that a text is most likely to need, and then sliced anew. The
-    /// codepoints that the language does not have come last. A codepoint belongs to one slice
-    /// only, and none is left out.
-    ///
-    /// The slices have as many codepoints as one another, give or take one. Their number is the
-    /// smallest one that leaves none with more codepoints than the size unless it is above the
-    /// limit, in which case it is the limit. Neither the size nor the limit can be zero.
-    pub fn slice_by_language(
-        &self,
-        name: &str,
-        size: usize,
-        limit: usize,
-    ) -> Result<Vec<Builder<'l>>> {
-        let context = self.context();
-        let language = match context.slices(name) {
-            Some(language) => language,
-            _ => raise!("found no slices of language {name}"),
-        };
-        let mut rest = self.clone();
-        rest.subtract(&language.ranges);
-        let codepoints = language
-            .slices
-            .iter()
-            .map(|ranges| intersect(self.ranges(), ranges))
-            .chain(std::iter::once(rest.ranges))
-            .flatten()
-            .flat_map(|[start, end]| start..=end)
-            .collect::<Vec<_>>();
-        slice(context, &codepoints, size, limit)
-    }
-
     /// Slice the codepoints.
     ///
     /// The codepoints are partitioned by script and those of each script by language, as
@@ -188,16 +91,113 @@ impl<'l> Builder<'l> {
         slice(self.context(), &codepoints, size, limit)
     }
 
-    // Create an instance given ranges that are sorted and neither overlap nor touch each other.
-    #[inline]
-    fn with_ranges(context: &'l Context, ranges: Vec<[u32; 2]>) -> Self {
-        Self { context, ranges }
+    /// Slice the codepoints by a language given by its BCP 47 tag.
+    ///
+    /// The language is one that has slices, each of which has the codepoints that are likely to
+    /// be needed together. The codepoints are put in the order of the slices of the language,
+    /// starting from the one that a text is most likely to need, and then sliced anew. The
+    /// codepoints that the language does not have come last. A codepoint belongs to one slice
+    /// only, and none is left out.
+    ///
+    /// The slices have as many codepoints as one another, give or take one. Their number is the
+    /// smallest one that leaves none with more codepoints than the size unless it is above the
+    /// limit, in which case it is the limit. Neither the size nor the limit can be zero.
+    pub fn slice_by_language(
+        &self,
+        name: &str,
+        size: usize,
+        limit: usize,
+    ) -> Result<Vec<Builder<'l>>> {
+        let context = self.context();
+        let language = match context.slices(name) {
+            Some(language) => language,
+            _ => raise!("found no slices of language {name}"),
+        };
+        let mut rest = self.clone();
+        rest.subtract(&language.ranges);
+        let codepoints = language
+            .slices
+            .iter()
+            .map(|ranges| intersect(self.ranges(), ranges))
+            .chain(std::iter::once(rest.ranges))
+            .flatten()
+            .flat_map(|[start, end]| start..=end)
+            .collect::<Vec<_>>();
+        slice(context, &codepoints, size, limit)
+    }
+
+    /// Partition the codepoints by script.
+    ///
+    /// Each script is given by its ISO 15924 code, as in `Latn`, along with the codepoints that
+    /// it has. The scripts are sorted by code, and those without any of the codepoints are left
+    /// out. A codepoint belongs to one script only, and none is left out, since those that are
+    /// common to scripts, inherited, and unknown belong to `Zyyy`, `Zinh`, and `Zzzz`,
+    /// respectively.
+    pub fn partition_by_script(&self) -> Vec<(&'static str, Builder<'l>)> {
+        let context = self.context();
+        let mut scripts = context
+            .scripts
+            .values()
+            .map(|(code, ranges)| (*code, intersect(self.ranges(), ranges)))
+            .filter(|(_, ranges)| !ranges.is_empty())
+            .map(|(code, ranges)| (code, Builder::with_ranges(context, ranges)))
+            .collect::<Vec<_>>();
+        scripts.sort_unstable_by_key(|(code, _)| *code);
+        scripts
+    }
+
+    /// Partition the codepoints by language given the ISO 15924 code of the script that they
+    /// belong to, as [`Builder::partition_by_script`] gives them.
+    ///
+    /// The codepoints are partitioned in two. The first part is given by the BCP 47 tag of a
+    /// language, as in `zh-Hant`, along with the codepoints that the language has, and the
+    /// second part has the rest. A codepoint belongs to one part only, and none is left out.
+    ///
+    /// The language is one that has slices and is written in the script. Of several such
+    /// languages, the one having the most of the codepoints is taken and, of several of those,
+    /// the one whose tag sorts first. The first part is left out when no such language has any
+    /// of the codepoints, in which case the second part has all of them.
+    pub fn partition_by_language(
+        &self,
+        script: &str,
+    ) -> (Option<(&'static str, Builder<'l>)>, Builder<'l>) {
+        let context = self.context();
+        let language = context
+            .slices
+            .values()
+            .filter(|language| {
+                language
+                    .scripts
+                    .iter()
+                    .any(|other| other.eq_ignore_ascii_case(script))
+            })
+            .map(|language| (language, intersect(self.ranges(), &language.ranges)))
+            .filter(|(_, ranges)| !ranges.is_empty())
+            // The first of the largest ones is taken.
+            .min_by_key(|(language, ranges)| (std::cmp::Reverse(count(ranges)), language.code));
+        match language {
+            Some((language, ranges)) => {
+                let mut rest = self.clone();
+                rest.subtract(&ranges);
+                (
+                    Some((language.code, Builder::with_ranges(context, ranges))),
+                    rest,
+                )
+            }
+            _ => (None, self.clone()),
+        }
     }
 
     // Return the ranges.
     #[inline]
     fn ranges(&self) -> &[[u32; 2]] {
         &self.ranges
+    }
+
+    // Create an instance given ranges that are sorted and neither overlap nor touch each other.
+    #[inline]
+    fn with_ranges(context: &'l Context, ranges: Vec<[u32; 2]>) -> Self {
+        Self { context, ranges }
     }
 }
 
