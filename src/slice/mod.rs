@@ -67,7 +67,7 @@ pub(crate) fn slice<'l>(
         rest = other;
         let mut ranges = slice.iter().map(|value| [*value, *value]).collect();
         normalize(&mut ranges);
-        slices.push(Builder::with(context, ranges));
+        slices.push(Builder::with_ranges(context, ranges));
     }
     Ok(slices)
 }

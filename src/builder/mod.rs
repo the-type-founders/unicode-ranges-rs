@@ -115,7 +115,7 @@ impl<'l> Builder<'l> {
     // Create an instance given ranges that are sorted and neither overlap nor touch each other.
     #[cfg(any(feature = "scripts", feature = "slices"))]
     #[inline]
-    pub(crate) fn with(context: &'l Context, ranges: Vec<[u32; 2]>) -> Self {
+    pub(crate) fn with_ranges(context: &'l Context, ranges: Vec<[u32; 2]>) -> Self {
         Self { context, ranges }
     }
 

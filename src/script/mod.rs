@@ -33,7 +33,7 @@ impl<'l> Builder<'l> {
             .values()
             .map(|(code, ranges)| (*code, intersect(self.ranges(), ranges)))
             .filter(|(_, ranges)| !ranges.is_empty())
-            .map(|(code, ranges)| (code, Builder::with(context, ranges)))
+            .map(|(code, ranges)| (code, Builder::with_ranges(context, ranges)))
             .collect::<Vec<_>>();
         scripts.sort_unstable_by_key(|(code, _)| *code);
         scripts

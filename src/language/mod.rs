@@ -59,7 +59,10 @@ impl<'l> Builder<'l> {
             Some((language, ranges)) => {
                 let mut rest = self.clone();
                 rest.subtract(&ranges);
-                (Some((language.code, Builder::with(context, ranges))), rest)
+                (
+                    Some((language.code, Builder::with_ranges(context, ranges))),
+                    rest,
+                )
             }
             _ => (None, self.clone()),
         }
