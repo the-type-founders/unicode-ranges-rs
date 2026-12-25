@@ -194,6 +194,25 @@ fn slice_by_language() {
         ["のキス", "Aテト", "日本語", "\u{4e33}\u{e000}"],
     );
 
+    // The limit is divided between the codepoints that the language has and the rest.
+    let mut other = Builder::new(&context);
+    other.add_text("日本語\u{4e33}\u{4e4a}");
+    assert_eq!(
+        slice(&other, "ja", 1, 10),
+        ["日", "本", "語", "\u{4e33}", "\u{4e4a}"],
+    );
+    assert_eq!(
+        slice(&other, "ja", 1, 3),
+        ["日本", "語", "\u{4e33}\u{4e4a}"],
+    );
+    assert_eq!(slice(&other, "ja", 1, 2), ["日本語", "\u{4e33}\u{4e4a}"]);
+    assert_eq!(slice(&other, "ja", 1, 1), ["\u{4e33}\u{4e4a}日本語"]);
+    // The limit is for the rest alone when the language has none of the codepoints.
+    let mut other = Builder::new(&context);
+    other.add_text("\u{4e33}\u{4e4a}");
+    assert_eq!(slice(&other, "ja", 1, 10), ["\u{4e33}", "\u{4e4a}"]);
+    assert_eq!(slice(&other, "ja", 1, 1), ["\u{4e33}\u{4e4a}"]);
+
     for name in ["en", "jpan", "xx"] {
         assert!(builder.slice_by_language(name, 2, 10).is_err(), "{name}");
     }

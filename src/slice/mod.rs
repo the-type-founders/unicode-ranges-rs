@@ -21,55 +21,24 @@ pub struct Language {
 impl<'l> Builder<'l> {
     /// Slice the codepoints.
     ///
-    /// The codepoints are partitioned by script and those of each script by language, as
-    /// [`Builder::partition_by_script`] and [`Builder::partition_by_language`] do. The
-    /// codepoints of the language of a script are then sliced by the language and the rest of
-    /// the script by their order, as [`Builder::slice_by_language`] and
-    /// [`Builder::slice_by_codepoint`] do. The slices come script by script, the scripts being
-    /// sorted by code, and those of the language of a script come before those of the rest. A
-    /// codepoint belongs to one slice only, and none is left out.
+    /// The codepoints are partitioned by script, as [`Builder::partition_by_script`] does, and
+    /// those of each script are sliced by the language of the script if any, which is the one
+    /// that [`Builder::partition_by_language`] gives, and by their order otherwise, as
+    /// [`Builder::slice_by_language`] and [`Builder::slice_by_codepoint`] do. The slices come
+    /// script by script, the scripts being sorted by code. A codepoint belongs to one slice
+    /// only, and none is left out.
     ///
     /// The size is the number of codepoints that a slice can have, and the limit is the number
-    /// of slices that a script can have. When a script would have more, the limit is divided
-    /// between its language and the rest according to the number of codepoints that they have.
-    /// Neither the size nor the limit can be zero.
+    /// of slices that a script can have, which comes before the size. Neither the size nor the
+    /// limit can be zero.
     pub fn slice(&self, size: usize, limit: usize) -> Result<Vec<Builder<'l>>> {
-        if size == 0 {
-            raise!("found a size of zero");
-        }
-        if limit == 0 {
-            raise!("found a limit of zero");
-        }
+        validate(size, limit)?;
         let mut slices = vec![];
         for (script, builder) in self.partition_by_script() {
-            let (language, rest) = builder.partition_by_language(script);
-            let (name, language) = match language {
-                Some(value) => value,
-                _ => {
-                    slices.extend(rest.slice_by_codepoint(size, limit)?);
-                    continue;
-                }
-            };
-            let (one, other) = (count(language.ranges()), count(rest.ranges()));
-            let (first, second) = if one.div_ceil(size) + other.div_ceil(size) <= limit {
-                (limit, limit)
-            } else if other == 0 {
-                (limit, 0)
-            } else if limit == 1 {
-                // There is room for the script as a whole only.
-                slices.push(builder);
-                continue;
-            } else {
-                // Each of the two has at least one slice.
-                let total = (one + other) as u128;
-                let first = ((limit as u128 * one as u128 + total / 2) / total) as usize;
-                let first = first.clamp(1, limit - 1);
-                (first, limit - first)
-            };
-            slices.extend(language.slice_by_language(name, size, first)?);
-            if other > 0 {
-                slices.extend(rest.slice_by_codepoint(size, second)?);
-            }
+            slices.extend(match builder.partition_by_language(script) {
+                (Some((name, _)), _) => builder.slice_by_language(name, size, limit)?,
+                _ => builder.slice_by_codepoint(size, limit)?,
+            });
         }
         Ok(slices)
     }
@@ -88,42 +57,59 @@ impl<'l> Builder<'l> {
             .iter()
             .flat_map(|&[start, end]| start..=end)
             .collect::<Vec<_>>();
-        slice(self.context(), &codepoints, size, limit)
+        validate(size, limit)?;
+        Ok(slice(self.context(), &codepoints, size, limit))
     }
 
     /// Slice the codepoints by a language given by its BCP 47 tag.
     ///
     /// The language is one that has slices, each of which has the codepoints that are likely to
-    /// be needed together. The codepoints are put in the order of the slices of the language,
-    /// starting from the one that a text is most likely to need, and then sliced anew. The
-    /// codepoints that the language does not have come last. A codepoint belongs to one slice
-    /// only, and none is left out.
+    /// be needed together. The codepoints that the language has are put in the order of the
+    /// slices of the language, starting from the one that a text is most likely to need, and
+    /// then sliced anew. The rest is sliced by their order, as [`Builder::slice_by_codepoint`]
+    /// does, and comes last. A codepoint belongs to one slice only, and none is left out.
     ///
-    /// The slices have as many codepoints as one another, give or take one. Their number is the
-    /// smallest one that leaves none with more codepoints than the size unless it is above the
-    /// limit, in which case it is the limit. Neither the size nor the limit can be zero.
+    /// The slices of either of the two have as many codepoints as one another, give or take
+    /// one, and none has more than the size unless there would be more slices than the limit.
+    /// The limit is then divided between the two according to the number of codepoints that
+    /// they have. Neither the size nor the limit can be zero.
     pub fn slice_by_language(
         &self,
         name: &str,
         size: usize,
         limit: usize,
     ) -> Result<Vec<Builder<'l>>> {
+        validate(size, limit)?;
         let context = self.context();
         let language = match context.slices(name) {
             Some(language) => language,
             _ => raise!("found no slices of language {name}"),
         };
-        let mut rest = self.clone();
-        rest.subtract(&language.ranges);
         let codepoints = language
             .slices
             .iter()
-            .map(|ranges| intersect(self.ranges(), ranges))
-            .chain(std::iter::once(rest.ranges))
-            .flatten()
+            .flat_map(|ranges| intersect(self.ranges(), ranges))
             .flat_map(|[start, end]| start..=end)
             .collect::<Vec<_>>();
-        slice(context, &codepoints, size, limit)
+        let mut rest = self.clone();
+        rest.subtract(&language.ranges);
+        let (one, other) = (codepoints.len(), count(rest.ranges()));
+        let fits = one.div_ceil(size) + other.div_ceil(size) <= limit;
+        let (first, second) = if fits || one == 0 || other == 0 {
+            (limit, limit)
+        } else if limit == 1 {
+            // There is room for all the codepoints together only.
+            return Ok(vec![self.clone()]);
+        } else {
+            // Each of the two has at least one slice.
+            let total = (one + other) as u128;
+            let first = ((limit as u128 * one as u128 + total / 2) / total) as usize;
+            let first = first.clamp(1, limit - 1);
+            (first, limit - first)
+        };
+        let mut slices = slice(context, &codepoints, size, first);
+        slices.extend(rest.slice_by_codepoint(size, second)?);
+        Ok(slices)
     }
 
     /// Partition the codepoints by script.
@@ -239,18 +225,13 @@ fn count(ranges: &[[u32; 2]]) -> usize {
 // Slice codepoints given in the order of their priority into ones that have as many codepoints
 // as one another, give or take one. The number of slices is the smallest one that leaves none
 // with more codepoints than the size unless it is above the limit, in which case it is the limit.
+// Neither the size nor the limit can be zero.
 fn slice<'l>(
     context: &'l Context,
     codepoints: &[u32],
     size: usize,
     limit: usize,
-) -> Result<Vec<Builder<'l>>> {
-    if size == 0 {
-        raise!("found a size of zero");
-    }
-    if limit == 0 {
-        raise!("found a limit of zero");
-    }
+) -> Vec<Builder<'l>> {
     let count = codepoints.len().div_ceil(size).min(limit);
     let mut slices = Vec::with_capacity(count);
     let mut rest = codepoints;
@@ -263,5 +244,16 @@ fn slice<'l>(
         normalize(&mut ranges);
         slices.push(Builder::with_ranges(context, ranges));
     }
-    Ok(slices)
+    slices
+}
+
+// Check that neither the size nor the limit of slices is zero.
+fn validate(size: usize, limit: usize) -> Result<()> {
+    if size == 0 {
+        raise!("found a size of zero");
+    }
+    if limit == 0 {
+        raise!("found a limit of zero");
+    }
+    Ok(())
 }
