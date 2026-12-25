@@ -52,12 +52,12 @@ impl<'l> Builder<'l> {
     /// smallest one that leaves none with more codepoints than the size unless it is above the
     /// limit, in which case it is the limit. Neither the size nor the limit can be zero.
     pub fn slice_by_codepoint(&self, size: usize, limit: usize) -> Result<Vec<Builder<'l>>> {
+        validate(size, limit)?;
         let codepoints = self
             .ranges()
             .iter()
             .flat_map(|&[start, end]| start..=end)
             .collect::<Vec<_>>();
-        validate(size, limit)?;
         Ok(slice(self.context(), &codepoints, size, limit))
     }
 
