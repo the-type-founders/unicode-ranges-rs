@@ -18,7 +18,7 @@ default = ["languages", "scripts"]
 base64 = ["base64ct"]
 languages = ["unicode-languages"]
 scripts = ["unicode-scripts"]
-slices = ["languages", "unicode-slices"]
+slices = ["scripts", "unicode-slices"]
 
 [dependencies]
 base64ct = { version = "1.8", features = ["alloc"], optional = true }

@@ -12,7 +12,7 @@ use crate::{Context, Item, Result, Set};
 /// It turns into ranges, which are sorted and neither overlap nor touch each other.
 #[derive(Clone, Debug)]
 pub struct Builder<'l> {
-    context: &'l Context,
+    pub(crate) context: &'l Context,
     pub(crate) ranges: Vec<[u32; 2]>,
 }
 
@@ -111,21 +111,6 @@ impl<'l> Builder<'l> {
     #[inline]
     pub(crate) fn context(&self) -> &'l Context {
         self.context
-    }
-}
-
-#[cfg(feature = "slices")]
-impl<'l> Builder<'l> {
-    // Create an instance given ranges that are sorted and neither overlap nor touch each other.
-    #[inline]
-    pub(crate) fn with_ranges(context: &'l Context, ranges: Vec<[u32; 2]>) -> Self {
-        Self { context, ranges }
-    }
-
-    // Return the ranges.
-    #[inline]
-    pub(crate) fn ranges(&self) -> &[[u32; 2]] {
-        &self.ranges
     }
 }
 

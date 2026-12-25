@@ -80,7 +80,7 @@
 //! written in the script:
 //!
 //! ```
-//! # #[cfg(all(feature = "scripts", feature = "slices"))]
+//! # #[cfg(feature = "slices")]
 //! # {
 //! let context = unicode_ranges::Context::default();
 //! let mut builder = unicode_ranges::Builder::new(&context);
