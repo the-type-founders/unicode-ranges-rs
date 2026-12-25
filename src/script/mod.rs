@@ -19,14 +19,14 @@ impl Builder<'_> {
         Ok(())
     }
 
-    /// Split the codepoints by script.
+    /// Partition the codepoints by script.
     ///
     /// Each script is given by its ISO 15924 code, as in `Latn`, along with the codepoints that
     /// it has. The scripts are sorted by code, and those without any of the codepoints are left
     /// out. A codepoint belongs to one script only, and none is left out, since those that are
     /// common to scripts, inherited, and unknown belong to `Zyyy`, `Zinh`, and `Zzzz`,
     /// respectively. The ranges of a script are sorted and neither overlap nor touch each other.
-    pub fn split_by_script(&self) -> Vec<(&'static str, Vec<[u32; 2]>)> {
+    pub fn partition_by_script(&self) -> Vec<(&'static str, Vec<[u32; 2]>)> {
         let mut scripts = self
             .context()
             .scripts
