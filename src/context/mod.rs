@@ -13,7 +13,8 @@ pub struct Context {
     // The scripts by their codes in lowercase, each with its code as it is written.
     pub(crate) scripts: HashMap<String, (&'static str, &'static [[u32; 2]])>,
     #[cfg(feature = "slices")]
-    pub(crate) slices: HashMap<String, &'static [&'static [[u32; 2]]]>,
+    // The languages with slices by their tags in lowercase.
+    pub(crate) slices: HashMap<String, crate::slice::Language>,
 }
 
 impl Context {

@@ -65,8 +65,13 @@ fn partition_by_script() {
     let mut builder = Builder::new(&context);
     // The last one is for private use, and hence its script is unknown.
     builder.add_text("Hello, мир! 日本語のテキスト\u{301}\u{e000}");
+    let scripts = builder
+        .partition_by_script()
+        .into_iter()
+        .map(|(code, builder)| (code, Vec::from(builder)))
+        .collect::<Vec<_>>();
     assert_eq!(
-        builder.partition_by_script(),
+        scripts,
         [
             ("Cyrl", vec![[0x438, 0x438], [0x43c, 0x43c], [0x440, 0x440]]),
             (
@@ -100,7 +105,11 @@ fn partition_by_script_everything() {
     let context = Context::default();
     let mut builder = Builder::new(&context);
     builder.add(&[[0, 0x10ffff]]);
-    let scripts = builder.partition_by_script();
+    let scripts = builder
+        .partition_by_script()
+        .into_iter()
+        .map(|(code, builder)| (code, Vec::from(builder)))
+        .collect::<Vec<_>>();
     assert!(scripts.windows(2).all(|pair| pair[0].0 < pair[1].0));
     for (name, ranges) in &scripts {
         assert_eq!(ranges, ok!(context.script(name)), "{name}");

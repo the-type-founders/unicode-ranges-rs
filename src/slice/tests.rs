@@ -1,7 +1,93 @@
 use crate::{Builder, Context};
 
-macro_rules! ok(($result:expr) => ($result.unwrap()));
+#[test]
+fn partition_by_language() {
+    let context = Context::default();
+    let build = |ranges: &[[u32; 2]]| {
+        let mut builder = Builder::new(&context);
+        builder.add(ranges);
+        builder
+    };
 
+    // The only language written in the script is taken.
+    let builder = build(&[[0xac00, 0xac01]]);
+    assert_eq!(
+        partition(&builder, "Hang"),
+        (Some(("ko", vec![[0xac00, 0xac01]])), vec![]),
+    );
+    assert_eq!(partition(&builder, "hang"), partition(&builder, "Hang"));
+    let builder = build(&[[0x3042, 0x3042]]);
+    assert_eq!(
+        partition(&builder, "Hira"),
+        (Some(("ja", vec![[0x3042, 0x3042]])), vec![]),
+    );
+
+    // The language whose tag sorts first is taken when several have as many of the codepoints.
+    let builder = build(&[[0x65e5, 0x65e5], [0x672c, 0x672c]]);
+    assert_eq!(
+        partition(&builder, "Hani"),
+        (
+            Some(("ja", vec![[0x65e5, 0x65e5], [0x672c, 0x672c]])),
+            vec![]
+        ),
+    );
+    // The language having the most of the codepoints is taken otherwise, and what it does not
+    // have is the rest, the last one being in no language.
+    let builder = build(&[
+        [0x4e06, 0x4e06],
+        [0x4e13, 0x4e13],
+        [0x4e23, 0x4e23],
+        [0x4e33, 0x4e33],
+    ]);
+    assert_eq!(
+        partition(&builder, "Hani"),
+        (
+            Some(("zh", vec![[0x4e06, 0x4e06], [0x4e13, 0x4e13]])),
+            vec![[0x4e23, 0x4e23], [0x4e33, 0x4e33]],
+        ),
+    );
+
+    // There is no language when none has any of the codepoints or is written in the script.
+    let builder = build(&[[0x4e33, 0x4e33]]);
+    assert_eq!(partition(&builder, "Hani"), (None, vec![[0x4e33, 0x4e33]]));
+    let builder = build(&[[0x41, 0x5a]]);
+    assert_eq!(partition(&builder, "Latn"), (None, vec![[0x41, 0x5a]]));
+    assert_eq!(partition(&builder, "xxxx"), (None, vec![[0x41, 0x5a]]));
+    let builder = build(&[[0xac00, 0xac01]]);
+    assert_eq!(partition(&builder, "Hira"), (None, vec![[0xac00, 0xac01]]));
+    assert_eq!(partition(&build(&[]), "Hani"), (None, vec![]));
+}
+
+#[cfg(feature = "scripts")]
+#[test]
+fn partition_by_language_everything() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add(&[[0, 0x10ffff]]);
+    let languages = builder
+        .partition_by_script()
+        .into_iter()
+        .filter_map(|(script, builder)| {
+            let total = count(&Vec::from(builder.clone()));
+            let (language, rest) = builder.partition_by_language(script);
+            let (language, builder) = language?;
+            let (one, other) = (Vec::from(builder), Vec::from(rest));
+            assert_eq!(count(&one) + count(&other), total);
+            Some((script, language, count(&one)))
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        languages,
+        [
+            ("Hang", "ko", 11324),
+            ("Hani", "zh-Hant-HK", 16116),
+            ("Hira", "ja", 90),
+            ("Kana", "ja", 298),
+        ],
+    );
+}
+
+#[cfg(feature = "scripts")]
 fn count(ranges: &[[u32; 2]]) -> usize {
     ranges
         .iter()
@@ -9,80 +95,13 @@ fn count(ranges: &[[u32; 2]]) -> usize {
         .sum()
 }
 
-#[test]
-fn slice() {
-    let context = Context::default();
-    let mut builder = Builder::new(&context);
-    // The private-use codepoint belongs to no slice.
-    builder.add_text("日本語のテキスト, ABC\u{e000}");
-    assert_eq!(
-        ok!(builder.slice("ja")),
-        [
-            // The syllabaries come first, along with the space.
-            vec![
-                [0x20, 0x20],
-                [0x306e, 0x306e],
-                [0x30ad, 0x30ad],
-                [0x30b9, 0x30b9],
-                [0x30c6, 0x30c6],
-                [0x30c8, 0x30c8],
-            ],
-            // The most common characters come with the Latin letters.
-            vec![[0x2c, 0x2c], [0x41, 0x43], [0x65e5, 0x65e5]],
-            vec![[0x672c, 0x672c]],
-            vec![[0x8a9e, 0x8a9e]],
-        ],
-    );
-    assert_eq!(ok!(builder.slice("JA")), ok!(builder.slice("ja")));
-    // The priorities differ from one language to another.
-    assert_ne!(ok!(builder.slice("zh")), ok!(builder.slice("ja")));
-
-    for name in ["en", "jpan", "xx"] {
-        assert!(builder.slice(name).is_err(), "{name}");
-    }
-    assert!(ok!(Builder::new(&context).slice("ja")).is_empty());
-}
-
-#[test]
-fn slice_everything() {
-    let context = Context::default();
-    let mut builder = Builder::new(&context);
-    builder.add(&[[0, 0x10ffff]]);
-    for (name, total) in [
-        ("ja", 16591),
-        ("ko", 17493),
-        ("zh", 17671),
-        ("zh-Hant", 17704),
-        ("zh-Hant-HK", 21064),
-    ] {
-        let slices = ok!(builder.slice(name));
-        assert_eq!(slices.len(), 120, "{name}");
-        assert_eq!(
-            slices.iter().map(|ranges| count(ranges)).sum::<usize>(),
-            total
-        );
-        // The ranges are sorted and neither overlap nor touch each other.
-        for ranges in &slices {
-            assert!(ranges.iter().all(|[start, end]| start <= end));
-            assert!(ranges.windows(2).all(|pair| pair[0][1] + 1 < pair[1][0]));
-        }
-        // A codepoint belongs to one slice only.
-        let mut other = Builder::new(&context);
-        for ranges in &slices {
-            other.add(ranges);
-        }
-        assert_eq!(count(&Vec::from(other)), total);
-    }
-}
-
-#[test]
-fn slice_some() {
-    let context = Context::default();
-    let mut builder = Builder::new(&context);
-    builder.add(&[[0x4e00, 0x4eff]]);
-    let slices = ok!(builder.slice("ja"));
-    assert!(slices.len() > 1);
-    assert!(slices.len() < 120);
-    let total = slices.iter().map(|ranges| count(ranges)).sum::<usize>();
-    assert!(total > 0 && total <= 0x100);
+fn partition(
+    builder: &Builder,
+    script: &str,
+) -> (Option<(&'static str, Vec<[u32; 2]>)>, Vec<[u32; 2]>) {
+    let (language, rest) = builder.partition_by_language(script);
+    (
+        language.map(|(code, builder)| (code, Vec::from(builder))),
+        Vec::from(rest),
+    )
 }

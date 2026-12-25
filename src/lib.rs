@@ -75,28 +75,28 @@
 //! # }
 //! ```
 //!
-//! With the feature `slices`, the codepoints can be sliced as a language with a large character
-//! set is, which gives those that are likely to be needed together, starting from those that a
-//! text is most likely to need:
+//! The codepoints can be partitioned by script and, with the feature `slices`, those of a script
+//! by language, which sets apart the ones of a language with a large character set that is
+//! written in the script:
 //!
 //! ```
-//! # #[cfg(feature = "slices")]
+//! # #[cfg(all(feature = "scripts", feature = "slices"))]
 //! # {
 //! let context = unicode_ranges::Context::default();
 //! let mut builder = unicode_ranges::Builder::new(&context);
 //! builder.add_text("日本語のテキスト");
-//! let slices = builder.slice("ja").unwrap();
-//! let characters: Vec<String> = slices
+//! let languages: Vec<_> = builder
+//!     .partition_by_script()
 //!     .into_iter()
-//!     .map(|ranges| {
-//!         ranges
-//!             .into_iter()
-//!             .flat_map(|[start, end]| start..=end)
-//!             .filter_map(char::from_u32)
-//!             .collect()
+//!     .map(|(script, builder)| {
+//!         let (language, _) = builder.partition_by_language(script);
+//!         (script, language.map(|(language, _)| language))
 //!     })
 //!     .collect();
-//! assert_eq!(characters, ["のキステト", "日", "本", "語"]);
+//! assert_eq!(
+//!     languages,
+//!     [("Hani", Some("ja")), ("Hira", Some("ja")), ("Kana", Some("ja"))],
+//! );
 //! # }
 //! ```
 //!

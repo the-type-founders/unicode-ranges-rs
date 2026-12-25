@@ -4,7 +4,7 @@ mod tests;
 use crate::builder::intersect;
 use crate::{Builder, Context, Result};
 
-impl Builder<'_> {
+impl<'l> Builder<'l> {
     /// Add a script given by its ISO 15924 code.
     pub fn add_script(&mut self, name: &str) -> Result<()> {
         let ranges = self.context().script(name)?;
@@ -25,14 +25,15 @@ impl Builder<'_> {
     /// it has. The scripts are sorted by code, and those without any of the codepoints are left
     /// out. A codepoint belongs to one script only, and none is left out, since those that are
     /// common to scripts, inherited, and unknown belong to `Zyyy`, `Zinh`, and `Zzzz`,
-    /// respectively. The ranges of a script are sorted and neither overlap nor touch each other.
-    pub fn partition_by_script(&self) -> Vec<(&'static str, Vec<[u32; 2]>)> {
-        let mut scripts = self
-            .context()
+    /// respectively.
+    pub fn partition_by_script(&self) -> Vec<(&'static str, Builder<'l>)> {
+        let context = self.context();
+        let mut scripts = context
             .scripts
             .values()
             .map(|(code, ranges)| (*code, intersect(self.ranges(), ranges)))
             .filter(|(_, ranges)| !ranges.is_empty())
+            .map(|(code, ranges)| (code, Builder::with(context, ranges)))
             .collect::<Vec<_>>();
         scripts.sort_unstable_by_key(|(code, _)| *code);
         scripts
