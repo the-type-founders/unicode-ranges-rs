@@ -246,6 +246,89 @@ fn partition_by_language_everything() {
     );
 }
 
+#[cfg(feature = "slices")]
+#[test]
+fn slice_by_language() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add_text("日本語のテキスト");
+
+    // The syllabaries come first.
+    assert_eq!(
+        slice(&builder, "ja", 2, 10),
+        ["のキ", "ステ", "ト日", "本語"],
+    );
+    assert_eq!(slice(&builder, "JA", 2, 10), slice(&builder, "ja", 2, 10));
+    // The slices have as many codepoints as one another, give or take one.
+    assert_eq!(slice(&builder, "ja", 3, 10), ["のキス", "テト日", "本語"]);
+    assert_eq!(slice(&builder, "ja", 7, 10), ["のキステ", "ト日本語"]);
+    assert_eq!(slice(&builder, "ja", 8, 10), ["のキステト日本語"]);
+    assert_eq!(slice(&builder, "ja", 100, 10), ["のキステト日本語"]);
+    // The limit comes before the size.
+    assert_eq!(slice(&builder, "ja", 2, 3), ["のキス", "テト日", "本語"]);
+    assert_eq!(slice(&builder, "ja", 1, 1), ["のキステト日本語"]);
+    // The priorities differ from one language to another.
+    assert_eq!(
+        slice(&builder, "ko", 2, 10),
+        ["日本", "の語", "スト", "キテ"]
+    );
+
+    // The codepoints that the language does not have come last, in their order.
+    builder.add_text("\u{e000}A\u{4e33}");
+    assert_eq!(
+        slice(&builder, "ja", 3, 10),
+        ["のキス", "Aテト", "日本語", "\u{4e33}\u{e000}"],
+    );
+
+    for name in ["en", "jpan", "xx"] {
+        assert!(builder.slice_by_language(name, 2, 10).is_err(), "{name}");
+    }
+    assert!(builder.slice_by_language("ja", 0, 10).is_err());
+    assert!(builder.slice_by_language("ja", 2, 0).is_err());
+    assert!(slice(&Builder::new(&context), "ja", 2, 10).is_empty());
+}
+
+#[cfg(feature = "slices")]
+#[test]
+fn slice_by_language_everything() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    // The syllables of Hangul.
+    builder.add(&[[0xac00, 0xd7a3]]);
+    let ranges = Vec::from(builder.clone());
+
+    let slices = ok!(builder.slice_by_language("ko", 100, 1000))
+        .into_iter()
+        .map(Vec::from)
+        .collect::<Vec<_>>();
+    assert_eq!(slices.len(), 112);
+    for ranges in &slices {
+        let count = ranges
+            .iter()
+            .map(|[start, end]| end - start + 1)
+            .sum::<u32>();
+        assert!(count == 99 || count == 100);
+        // The ranges are sorted and neither overlap nor touch each other.
+        assert!(ranges.windows(2).all(|pair| pair[0][1] + 1 < pair[1][0]));
+    }
+    // A codepoint belongs to one slice only, and none is left out.
+    let mut other = Builder::new(&context);
+    for ranges in &slices {
+        other.add(ranges);
+    }
+    assert_eq!(Vec::from(other), ranges);
+    assert_eq!(
+        slices
+            .iter()
+            .flatten()
+            .map(|[start, end]| end - start + 1)
+            .sum::<u32>(),
+        11172,
+    );
+
+    assert_eq!(ok!(builder.slice_by_language("ko", 100, 64)).len(), 64);
+}
+
 #[cfg(all(feature = "scripts", feature = "slices"))]
 fn count(ranges: &[[u32; 2]]) -> usize {
     ranges
@@ -264,4 +347,18 @@ fn partition(
         language.map(|(code, builder)| (code, Vec::from(builder))),
         Vec::from(rest),
     )
+}
+
+#[cfg(feature = "slices")]
+fn slice(builder: &Builder, name: &str, size: usize, limit: usize) -> Vec<String> {
+    ok!(builder.slice_by_language(name, size, limit))
+        .into_iter()
+        .map(|builder| {
+            Vec::from(builder)
+                .into_iter()
+                .flat_map(|[start, end]| start..=end)
+                .filter_map(char::from_u32)
+                .collect()
+        })
+        .collect()
 }

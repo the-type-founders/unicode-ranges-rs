@@ -4,6 +4,8 @@ mod tests;
 #[cfg(feature = "slices")]
 use crate::builder::intersect;
 use crate::builder::normalize;
+#[cfg(feature = "slices")]
+use crate::error::raise;
 use crate::{Builder, Context, Result};
 
 impl Builder<'_> {
@@ -61,6 +63,42 @@ impl<'l> Builder<'l> {
             }
             _ => (None, self.clone()),
         }
+    }
+
+    /// Slice the codepoints by a language given by its BCP 47 tag.
+    ///
+    /// The language is one that has slices, each of which has the codepoints that are likely to
+    /// be needed together. The codepoints are put in the order of the slices of the language,
+    /// starting from the one that a text is most likely to need, and then sliced anew. The
+    /// codepoints that the language does not have come last. A codepoint belongs to one slice
+    /// only, and none is left out.
+    ///
+    /// The slices have as many codepoints as one another, give or take one. Their number is the
+    /// smallest one that leaves none with more codepoints than the size unless it is above the
+    /// limit, in which case it is the limit. Neither the size nor the limit can be zero.
+    #[cfg(feature = "slices")]
+    pub fn slice_by_language(
+        &self,
+        name: &str,
+        size: usize,
+        limit: usize,
+    ) -> Result<Vec<Builder<'l>>> {
+        let context = self.context();
+        let language = match context.slices(name) {
+            Some(language) => language,
+            _ => raise!("found no slices of language {name}"),
+        };
+        let mut rest = self.clone();
+        rest.subtract(&language.ranges);
+        let codepoints = language
+            .slices
+            .iter()
+            .map(|ranges| intersect(self.ranges(), ranges))
+            .chain(std::iter::once(rest.ranges))
+            .flatten()
+            .flat_map(|[start, end]| start..=end)
+            .collect::<Vec<_>>();
+        crate::slice::slice(context, &codepoints, size, limit)
     }
 }
 

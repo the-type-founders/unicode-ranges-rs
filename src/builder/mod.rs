@@ -12,7 +12,7 @@ use crate::{Context, Item, Result, Set};
 #[derive(Clone, Debug)]
 pub struct Builder<'l> {
     context: &'l Context,
-    ranges: Vec<[u32; 2]>,
+    pub(crate) ranges: Vec<[u32; 2]>,
 }
 
 impl<'l> Builder<'l> {
