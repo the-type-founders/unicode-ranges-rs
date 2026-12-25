@@ -2,10 +2,10 @@
 mod tests;
 
 #[cfg(feature = "slices")]
-use crate::builder::intersect;
-use crate::builder::normalize;
-#[cfg(feature = "slices")]
 use crate::error::raise;
+#[cfg(feature = "slices")]
+use crate::range::intersect;
+use crate::range::normalize;
 use crate::{Builder, Context, Result};
 
 impl Builder<'_> {

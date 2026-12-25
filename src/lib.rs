@@ -127,6 +127,7 @@ mod error;
 mod item;
 #[cfg(feature = "languages")]
 mod language;
+mod range;
 #[cfg(feature = "scripts")]
 mod script;
 #[cfg(feature = "slices")]

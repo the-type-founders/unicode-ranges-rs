@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests;
 
-use crate::builder::intersect;
+use crate::range::intersect;
 use crate::{Builder, Context, Result};
 
 impl<'l> Builder<'l> {

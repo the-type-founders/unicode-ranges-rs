@@ -51,7 +51,7 @@ pub fn encode(ranges: &[[u32; 2]]) -> String {
         .filter(|[start, _]| *start <= LAST_CODEPOINT)
         .map(|[start, end]| [*start, (*end).min(LAST_CODEPOINT)])
         .collect::<Vec<_>>();
-    crate::builder::normalize(&mut ranges);
+    crate::range::normalize(&mut ranges);
     let mut data = Vec::with_capacity(2 * ranges.len());
     let mut first = 0;
     for [start, end] in ranges {
@@ -69,7 +69,7 @@ pub fn encode(ranges: &[[u32; 2]]) -> String {
 /// The codepoints are taken as they are. The same codepoints give the same data however they are
 /// ordered or repeated in the text.
 pub fn encode_text(text: &str) -> String {
-    encode(&crate::builder::collect(text))
+    encode(&crate::range::collect(text))
 }
 
 // Read a number, which is in groups of seven bits starting from the lowest ones, with the

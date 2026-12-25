@@ -1,5 +1,5 @@
-use crate::builder::normalize;
 use crate::error::raise;
+use crate::range::normalize;
 use crate::{Builder, Context, Result};
 
 // A language with slices.
