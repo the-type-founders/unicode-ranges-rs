@@ -24,6 +24,7 @@ impl Builder<'_> {
     }
 }
 
+#[cfg(feature = "slices")]
 impl<'l> Builder<'l> {
     /// Partition the codepoints by language given the ISO 15924 code of the script that they
     /// belong to, as [`Builder::partition_by_script`] gives them.
@@ -36,7 +37,6 @@ impl<'l> Builder<'l> {
     /// languages, the one having the most of the codepoints is taken and, of several of those,
     /// the one whose tag sorts first. The first part is left out when no such language has any
     /// of the codepoints, in which case the second part has all of them.
-    #[cfg(feature = "slices")]
     pub fn partition_by_language(
         &self,
         script: &str,
@@ -79,7 +79,6 @@ impl<'l> Builder<'l> {
     /// The slices have as many codepoints as one another, give or take one. Their number is the
     /// smallest one that leaves none with more codepoints than the size unless it is above the
     /// limit, in which case it is the limit. Neither the size nor the limit can be zero.
-    #[cfg(feature = "slices")]
     pub fn slice_by_language(
         &self,
         name: &str,
