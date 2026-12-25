@@ -75,7 +75,7 @@
 //! # }
 //! ```
 //!
-//! The codepoints can be partitioned by script and, with the feature `slices`, those of a script
+//! With the feature `slices`, the codepoints can be partitioned by script and those of a script
 //! by language, which sets apart the ones of a language with a large character set that is
 //! written in the script:
 //!

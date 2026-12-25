@@ -112,16 +112,17 @@ impl<'l> Builder<'l> {
     pub(crate) fn context(&self) -> &'l Context {
         self.context
     }
+}
 
+#[cfg(feature = "slices")]
+impl<'l> Builder<'l> {
     // Create an instance given ranges that are sorted and neither overlap nor touch each other.
-    #[cfg(any(feature = "scripts", feature = "slices"))]
     #[inline]
     pub(crate) fn with_ranges(context: &'l Context, ranges: Vec<[u32; 2]>) -> Self {
         Self { context, ranges }
     }
 
     // Return the ranges.
-    #[cfg(any(feature = "scripts", feature = "slices"))]
     #[inline]
     pub(crate) fn ranges(&self) -> &[[u32; 2]] {
         &self.ranges

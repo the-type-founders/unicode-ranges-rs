@@ -59,6 +59,7 @@ fn resolve_script() {
     }
 }
 
+#[cfg(feature = "slices")]
 #[test]
 fn partition_by_script() {
     let context = Context::default();
@@ -100,6 +101,7 @@ fn partition_by_script() {
     assert!(Builder::new(&context).partition_by_script().is_empty());
 }
 
+#[cfg(feature = "slices")]
 #[test]
 fn partition_by_script_everything() {
     let context = Context::default();

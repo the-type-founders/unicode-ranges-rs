@@ -1,10 +1,11 @@
 #[cfg(test)]
 mod tests;
 
+#[cfg(feature = "slices")]
 use crate::range::intersect;
 use crate::{Builder, Context, Result};
 
-impl<'l> Builder<'l> {
+impl Builder<'_> {
     /// Add a script given by its ISO 15924 code.
     pub fn add_script(&mut self, name: &str) -> Result<()> {
         let ranges = self.context().script(name)?;
@@ -18,7 +19,10 @@ impl<'l> Builder<'l> {
         self.subtract(ranges);
         Ok(())
     }
+}
 
+#[cfg(feature = "slices")]
+impl<'l> Builder<'l> {
     /// Partition the codepoints by script.
     ///
     /// Each script is given by its ISO 15924 code, as in `Latn`, along with the codepoints that

@@ -9,7 +9,7 @@ pub(crate) fn collect(text: &str) -> Vec<[u32; 2]> {
 // Return what two sets of ranges have in common, each being sorted and not overlapping. The
 // result is sorted, and its ranges neither overlap nor touch each other if those of the first
 // set do not.
-#[cfg(any(feature = "scripts", feature = "slices"))]
+#[cfg(feature = "slices")]
 pub(crate) fn intersect(one: &[[u32; 2]], other: &[[u32; 2]]) -> Vec<[u32; 2]> {
     let mut result: Vec<[u32; 2]> = vec![];
     let (mut i, mut j) = (0, 0);
