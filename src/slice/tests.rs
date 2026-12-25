@@ -163,6 +163,9 @@ fn slice_by_language() {
     let context = Context::default();
     let mut builder = Builder::new(&context);
     builder.add_text("日本語のテキスト");
+    let slice = |builder: &Builder, name: &str, size: usize, limit: usize| {
+        text(ok!(builder.slice_by_language(name, size, limit)))
+    };
 
     // The syllabaries come first.
     assert_eq!(
@@ -293,6 +296,92 @@ fn slice_by_codepoint_everything() {
     }
 }
 
+#[test]
+fn slice() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add_text("Hello, мир! 日本語のテキスト");
+    // The slices come script by script.
+    assert_eq!(
+        text(ok!(builder.slice(2, 10))),
+        [
+            "им", "р", "日本", "語", "の", "キス", "テト", "He", "lo", " !", ",",
+        ],
+    );
+    // The limit is for a script.
+    assert_eq!(
+        text(ok!(builder.slice(1, 2))),
+        text(ok!(builder.slice(2, 10))),
+    );
+    assert_eq!(
+        text(ok!(builder.slice(2, 1))),
+        ["имр", "日本語", "の", "キステト", "Helo", " !,"],
+    );
+
+    // The codepoints of the language of a script come before the rest of the script, which no
+    // language has here.
+    let mut builder = Builder::new(&context);
+    builder.add_text("日本語\u{4e33}\u{4e4a}");
+    assert_eq!(
+        text(ok!(builder.slice(1, 10))),
+        ["日", "本", "語", "\u{4e33}", "\u{4e4a}"],
+    );
+    // The limit is divided between the two.
+    assert_eq!(
+        text(ok!(builder.slice(1, 3))),
+        ["日本", "語", "\u{4e33}\u{4e4a}"],
+    );
+    assert_eq!(
+        text(ok!(builder.slice(1, 2))),
+        ["日本語", "\u{4e33}\u{4e4a}"]
+    );
+    assert_eq!(text(ok!(builder.slice(1, 1))), ["\u{4e33}\u{4e4a}日本語"]);
+
+    assert!(builder.slice(0, 10).is_err());
+    assert!(builder.slice(2, 0).is_err());
+    assert!(Builder::new(&context).slice(0, 10).is_err());
+    assert!(ok!(Builder::new(&context).slice(2, 10)).is_empty());
+}
+
+#[test]
+fn slice_everything() {
+    let context = Context::default();
+    let mut builder = Builder::new(&context);
+    builder.add(&[[0, 0x10ffff]]);
+    let slices = ok!(builder.slice(100, 20))
+        .into_iter()
+        .map(Vec::from)
+        .collect::<Vec<_>>();
+    assert_eq!(slices.len(), 469);
+    // A codepoint belongs to one slice only, and none is left out.
+    assert_eq!(
+        slices.iter().map(|ranges| count(ranges)).sum::<usize>(),
+        0x110000
+    );
+    let mut other = Builder::new(&context);
+    for ranges in &slices {
+        other.add(ranges);
+    }
+    assert_eq!(Vec::from(other), [[0, 0x10ffff]]);
+
+    // A script has no more slices than the limit.
+    for (script, builder) in builder.partition_by_script() {
+        let slices = ok!(builder.slice(100, 20));
+        assert!(!slices.is_empty() && slices.len() <= 20, "{script}");
+    }
+    // The limit is divided between the language of a script and the rest of the script.
+    let scripts = builder.partition_by_script();
+    let (_, builder) = ok!(scripts.into_iter().find(|(script, _)| *script == "Hani"));
+    let sizes = ok!(builder.slice(100, 20))
+        .into_iter()
+        .map(|builder| count(&Vec::from(builder)))
+        .collect::<Vec<_>>();
+    // The language has 16116 of the 103352 codepoints, which is for three of the twenty slices.
+    assert_eq!(sizes[..3], [5372; 3]);
+    assert_eq!(sizes[3..12], [5132; 9]);
+    assert_eq!(sizes[12..], [5131; 8]);
+}
+
 fn count(ranges: &[[u32; 2]]) -> usize {
     ranges
         .iter()
@@ -311,8 +400,9 @@ fn partition(
     )
 }
 
-fn slice(builder: &Builder, name: &str, size: usize, limit: usize) -> Vec<String> {
-    ok!(builder.slice_by_language(name, size, limit))
+// Give the characters of slices.
+fn text(slices: Vec<Builder>) -> Vec<String> {
+    slices
         .into_iter()
         .map(|builder| {
             Vec::from(builder)

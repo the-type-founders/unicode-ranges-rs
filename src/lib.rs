@@ -75,9 +75,10 @@
 //! # }
 //! ```
 //!
-//! With the feature `slices`, the codepoints can be partitioned by script and those of a script
-//! by language, which sets apart the ones of a language with a large character set that is
-//! written in the script:
+//! With the feature `slices`, the codepoints can be sliced, which gives those that are likely to
+//! be needed together. Those of a language with a large character set are sliced by what a text
+//! in the language is most likely to need, and the rest by their order. A slice has no more
+//! codepoints than a given size unless a script would have more slices than a given limit:
 //!
 //! ```
 //! # #[cfg(feature = "slices")]
@@ -85,18 +86,19 @@
 //! let context = unicode_ranges::Context::default();
 //! let mut builder = unicode_ranges::Builder::new(&context);
 //! builder.add_text("日本語のテキスト");
-//! let languages: Vec<_> = builder
-//!     .partition_by_script()
+//! let slices: Vec<String> = builder
+//!     .slice(2, 10)
+//!     .unwrap()
 //!     .into_iter()
-//!     .map(|(script, builder)| {
-//!         let (language, _) = builder.partition_by_language(script);
-//!         (script, language.map(|(language, _)| language))
+//!     .map(|builder| {
+//!         Vec::from(builder)
+//!             .into_iter()
+//!             .flat_map(|[start, end]| start..=end)
+//!             .filter_map(char::from_u32)
+//!             .collect()
 //!     })
 //!     .collect();
-//! assert_eq!(
-//!     languages,
-//!     [("Hani", Some("ja")), ("Hira", Some("ja")), ("Kana", Some("ja"))],
-//! );
+//! assert_eq!(slices, ["日本", "語", "の", "キス", "テト"]);
 //! # }
 //! ```
 //!

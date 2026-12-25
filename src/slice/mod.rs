@@ -116,6 +116,61 @@ impl<'l> Builder<'l> {
         slice(context, &codepoints, size, limit)
     }
 
+    /// Slice the codepoints.
+    ///
+    /// The codepoints are partitioned by script and those of each script by language, as
+    /// [`Builder::partition_by_script`] and [`Builder::partition_by_language`] do. The
+    /// codepoints of the language of a script are then sliced by the language and the rest of
+    /// the script by their order, as [`Builder::slice_by_language`] and
+    /// [`Builder::slice_by_codepoint`] do. The slices come script by script, the scripts being
+    /// sorted by code, and those of the language of a script come before those of the rest. A
+    /// codepoint belongs to one slice only, and none is left out.
+    ///
+    /// The size is the number of codepoints that a slice can have, and the limit is the number
+    /// of slices that a script can have. When a script would have more, the limit is divided
+    /// between its language and the rest according to the number of codepoints that they have.
+    /// Neither the size nor the limit can be zero.
+    pub fn slice(&self, size: usize, limit: usize) -> Result<Vec<Builder<'l>>> {
+        if size == 0 {
+            raise!("found a size of zero");
+        }
+        if limit == 0 {
+            raise!("found a limit of zero");
+        }
+        let mut slices = vec![];
+        for (script, builder) in self.partition_by_script() {
+            let (language, rest) = builder.partition_by_language(script);
+            let (name, language) = match language {
+                Some(value) => value,
+                _ => {
+                    slices.extend(rest.slice_by_codepoint(size, limit)?);
+                    continue;
+                }
+            };
+            let (one, other) = (count(language.ranges()), count(rest.ranges()));
+            let (first, second) = if one.div_ceil(size) + other.div_ceil(size) <= limit {
+                (limit, limit)
+            } else if other == 0 {
+                (limit, 0)
+            } else if limit == 1 {
+                // There is room for the script as a whole only.
+                slices.push(builder);
+                continue;
+            } else {
+                // Each of the two has at least one slice.
+                let total = (one + other) as u128;
+                let first = ((limit as u128 * one as u128 + total / 2) / total) as usize;
+                let first = first.clamp(1, limit - 1);
+                (first, limit - first)
+            };
+            slices.extend(language.slice_by_language(name, size, first)?);
+            if other > 0 {
+                slices.extend(rest.slice_by_codepoint(size, second)?);
+            }
+        }
+        Ok(slices)
+    }
+
     /// Slice the codepoints by their order.
     ///
     /// The codepoints are sliced as they come, starting from the first one. A codepoint belongs
