@@ -2,20 +2,20 @@
 mod tests;
 
 use crate::error::raise;
-use crate::range::normalize;
+use crate::range::{intersect, normalize};
 use crate::{Builder, Context, Result};
 
 // A language with slices.
 #[derive(Clone, Debug)]
-pub(crate) struct Language {
+pub struct Language {
     // The BCP 47 tag as it is written.
-    pub(crate) code: &'static str,
+    pub code: &'static str,
     // The ISO 15924 codes of the scripts that the language is written in.
-    pub(crate) scripts: &'static [&'static str],
+    pub scripts: &'static [&'static str],
     // The codepoints of all the slices.
-    pub(crate) ranges: Vec<[u32; 2]>,
+    pub ranges: Vec<[u32; 2]>,
     // The slices sorted by priority.
-    pub(crate) slices: &'static [&'static [[u32; 2]]],
+    pub slices: &'static [&'static [[u32; 2]]],
 }
 
 impl<'l> Builder<'l> {
@@ -162,32 +162,6 @@ fn count(ranges: &[[u32; 2]]) -> usize {
         .iter()
         .map(|[start, end]| (end - start + 1) as usize)
         .sum()
-}
-
-// Return what two sets of ranges have in common, each being sorted and not overlapping. The
-// result is sorted, and its ranges neither overlap nor touch each other if those of the first
-// set do not.
-fn intersect(one: &[[u32; 2]], other: &[[u32; 2]]) -> Vec<[u32; 2]> {
-    let mut result: Vec<[u32; 2]> = vec![];
-    let (mut i, mut j) = (0, 0);
-    while i < one.len() && j < other.len() {
-        let start = one[i][0].max(other[j][0]);
-        let end = one[i][1].min(other[j][1]);
-        if start <= end {
-            // The ranges of the second set might touch each other.
-            match result.last_mut() {
-                Some(last) if last[1] + 1 == start => last[1] = end,
-                _ => result.push([start, end]),
-            }
-        }
-        // The one that ends first has nothing else in common.
-        if one[i][1] < other[j][1] {
-            i += 1;
-        } else {
-            j += 1;
-        }
-    }
-    result
 }
 
 // Slice codepoints given in the order of their priority into ones that have as many codepoints
