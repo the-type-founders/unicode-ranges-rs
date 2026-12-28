@@ -157,3 +157,44 @@ fn resolve_language() {
         assert!(resolve(value).is_err(), "{value}");
     }
 }
+
+#[test]
+fn resolve_language_english() {
+    let characters = ok!(resolve("language:en"))
+        .into_iter()
+        .flat_map(|[start, end]| start..=end)
+        .filter_map(char::from_u32)
+        .collect::<Vec<_>>();
+    #[rustfmt::skip]
+    let expected = [
+        '\u{9}', // Character tabulation
+        '\u{a}', // Line feed
+        '\u{b}', // Line tabulation
+        '\u{c}', // Form feed
+        '\u{d}', // Carriage return
+        ' ',
+        '!', '"', '#', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/',
+        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+        ':', ';', '?', '@',
+        'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
+        'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+        '[', ']',
+        'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
+        'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
+        '\u{85}', // Next line
+        '§',
+        '\u{200e}', // Left-to-right mark
+        '\u{200f}', // Right-to-left mark
+        '‐', '‑',
+        '–', '—',
+        '‘', '’', '“', '”',
+        '†', '‡',
+        '…',
+        '\u{2028}', // Line separator
+        '\u{2029}', // Paragraph separator
+        '‰',
+        '′', '″',
+        '−',
+    ];
+    assert_eq!(characters, expected);
+}
