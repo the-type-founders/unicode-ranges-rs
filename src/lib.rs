@@ -49,8 +49,20 @@
 //! base64:{data}
 //! ```
 //!
-//! Data are given on their own, without any items, and the same codepoints always give the same
-//! data, which makes them suitable for telling sets apart:
+//! Data are given on their own, without any items:
+//!
+//! ```
+//! # #[cfg(feature = "base64")]
+//! # {
+//! let context = unicode_ranges::Context::default();
+//! let items = unicode_ranges::parse("base64:IF4AAA").unwrap();
+//! let ranges: Vec<[u32; 2]> = context.resolve(&items).unwrap().into();
+//! assert_eq!(ranges, [[0x20, 0x7e], [0x80, 0x80]]);
+//! # }
+//! ```
+//!
+//! Ranges can be encoded as data and decoded back directly, without any context. The same
+//! codepoints always give the same data, which makes them suitable for telling sets apart:
 //!
 //! ```
 //! # #[cfg(all(feature = "base64", feature = "languages", feature = "scripts"))]
@@ -60,8 +72,7 @@
 //! let ranges: Vec<[u32; 2]> = context.resolve(&items).unwrap().into();
 //! let data = unicode_ranges::encode(&ranges);
 //! assert_eq!(data, "base64:QRkFGUgAEAAEAAEAAwAQAAQAoDsA");
-//! let items = unicode_ranges::parse(&data).unwrap();
-//! assert_eq!(Vec::from(context.resolve(&items).unwrap()), ranges);
+//! assert_eq!(unicode_ranges::decode(&data).unwrap(), ranges);
 //! # }
 //! ```
 //!
@@ -141,15 +152,16 @@ mod tests;
 pub use builder::Builder;
 pub use context::Context;
 #[cfg(feature = "base64")]
-pub use data::{encode, encode_text};
+pub use data::{decode, encode, encode_text};
 pub use error::{Error, Result};
 pub use item::{Item, Set};
 
 /// Parse items separated by commas or, with the feature `base64`, data.
 pub fn parse(value: &str) -> Result<Vec<Item>> {
     #[cfg(feature = "base64")]
-    if let Some(value) = value.strip_prefix(data::PREFIX) {
-        return data::decode(value);
+    if value.starts_with(data::PREFIX) {
+        let ranges = data::decode(value)?.into_iter();
+        return Ok(ranges.map(Item::from).collect());
     }
     value.split(',').map(str::parse).collect()
 }

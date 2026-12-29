@@ -1,25 +1,11 @@
 use base64ct::{Base64UrlUnpadded, Encoding};
 
 use super::{PREFIX, decode};
-use crate::{Item, Set};
 
 macro_rules! ok(($result:expr) => ($result.unwrap()));
 
 fn pack(data: &[u8]) -> String {
-    Base64UrlUnpadded::encode_string(data)
-}
-
-fn unpack(items: Vec<Item>) -> Vec<[u32; 2]> {
-    items
-        .into_iter()
-        .map(|item| match item {
-            Item {
-                negated: false,
-                set: Set::Range(range),
-            } => range,
-            _ => unreachable!(),
-        })
-        .collect()
+    format!("{PREFIX}{}", Base64UrlUnpadded::encode_string(data))
 }
 
 #[test]
@@ -47,6 +33,10 @@ fn decode_failure() {
         assert!(decode(&pack(data)).is_err(), "{data:x?}");
     }
     for data in ["IF4=", "IF4 ", "I", "IF+_", "IF/_", "IF5"] {
+        assert!(decode(&format!("{PREFIX}{data}")).is_err(), "{data}");
+    }
+    // Data start with the prefix as it is.
+    for data in ["", "IF4", "Base64:IF4", " base64:IF4", "base64IF4", "20-7e"] {
         assert!(decode(data).is_err(), "{data}");
     }
 }
@@ -67,8 +57,8 @@ fn decode_success() {
         ),
     ];
     for (data, ranges) in cases {
-        assert_eq!(unpack(ok!(decode(&pack(data)))), *ranges, "{data:x?}");
-        assert_eq!(super::encode(ranges), format!("{PREFIX}{}", pack(data)));
+        assert_eq!(ok!(decode(&pack(data))), *ranges, "{data:x?}");
+        assert_eq!(super::encode(ranges), pack(data));
     }
 }
 
@@ -91,9 +81,7 @@ fn encode() {
     );
     // What is encoded is decoded as it is.
     let ranges = [[0, 0], [2, 0x7f], [0x4000, 0x1ffff], [0x10ffff, 0x10ffff]];
-    let value = super::encode(&ranges);
-    let data = ok!(value.strip_prefix(PREFIX));
-    assert_eq!(unpack(ok!(decode(data))), ranges);
+    assert_eq!(ok!(decode(&super::encode(&ranges))), ranges);
 }
 
 #[test]
@@ -113,10 +101,8 @@ fn encode_text() {
         super::encode(&[[0xc4, 0xc4], [0x1f600, 0x1f600]]),
     );
     // What is encoded is decoded as it is.
-    let value = super::encode_text("Hello, world! 😀");
-    let data = ok!(value.strip_prefix(PREFIX));
     assert_eq!(
-        unpack(ok!(decode(data))),
+        ok!(decode(&super::encode_text("Hello, world! 😀"))),
         [
             [0x20, 0x21],
             [0x2c, 0x2c],

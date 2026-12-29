@@ -31,6 +31,17 @@ pub enum Set {
     Named(String),
 }
 
+impl From<[u32; 2]> for Item {
+    /// Create an item that adds a range.
+    #[inline]
+    fn from(range: [u32; 2]) -> Self {
+        Self {
+            negated: false,
+            set: Set::Range(range),
+        }
+    }
+}
+
 impl FromStr for Item {
     type Err = Error;
 

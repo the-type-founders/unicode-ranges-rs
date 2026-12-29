@@ -3,21 +3,24 @@ mod tests;
 
 use base64ct::{Base64UrlUnpadded, Encoding};
 
+use crate::Result;
 use crate::error::raise;
-use crate::{Item, Result, Set};
 
 pub const PREFIX: &str = "base64:";
 
 // The last codepoint in Unicode.
 const LAST_CODEPOINT: u32 = 0x10ffff;
 
-// Decode ranges, accepting only what the encoding gives so that the same codepoints cannot be
-// given in more than one way.
-pub fn decode(data: &str) -> Result<Vec<Item>> {
-    let Ok(data) = Base64UrlUnpadded::decode_vec(data) else {
-        raise!("found malformed data {PREFIX}{data}");
+/// Decode data as ranges.
+///
+/// The data are what [`encode`] gives, and nothing else is accepted so that the same codepoints
+/// cannot be given in more than one way. The ranges are sorted and neither overlap nor touch each
+/// other.
+pub fn decode(data: &str) -> Result<Vec<[u32; 2]>> {
+    let Some(Ok(data)) = data.strip_prefix(PREFIX).map(Base64UrlUnpadded::decode_vec) else {
+        raise!("found malformed data {data}");
     };
-    let mut items = vec![];
+    let mut ranges = vec![];
     let mut data = data.as_slice();
     // The first codepoint that the next range can start with.
     let mut first = Some(0);
@@ -30,14 +33,11 @@ pub fn decode(data: &str) -> Result<Vec<Item>> {
         let Some([start, end]) = range else {
             raise!("found malformed data");
         };
-        items.push(Item {
-            negated: false,
-            set: Set::Range([start, end]),
-        });
+        ranges.push([start, end]);
         // Ranges do not touch each other.
         first = end.checked_add(2);
     }
-    Ok(items)
+    Ok(ranges)
 }
 
 /// Encode ranges as data.
